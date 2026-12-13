@@ -1,0 +1,1180 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>로블록스 탱크 — 툰 이펙트 미리보기 v3 (플립북 시범)</title>
+<link rel="icon" href="data:,">
+<script>
+// 검수용: 오류 모으기
+window.__errors = [];
+window.addEventListener('error', e => window.__errors.push(String(e.message || e)));
+window.addEventListener('unhandledrejection', e => window.__errors.push('promise: ' + String(e.reason)));
+(function(){ const ce = console.error.bind(console); console.error = (...a) => { window.__errors.push(a.map(String).join(' ')); ce(...a); }; })();
+</script>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#141a26;color:#e8ecf3;font-family:'Malgun Gothic','Noto Sans KR',sans-serif;font-size:13px}
+  #app{display:flex;height:100%}
+  #stage{position:relative;flex:1;min-width:0;overflow:hidden}
+  #stage canvas{display:block}
+  #panel{width:330px;flex:none;overflow-y:auto;background:#1c2333;border-left:1px solid #2c3650;padding:12px 14px 20px}
+  h1{font-size:15px;margin:0 0 2px}
+  .sub{color:#8f9bb3;font-size:11.5px;margin-bottom:10px}
+  h2{font-size:12.5px;color:#ffd23f;margin:14px 0 6px;border-bottom:1px solid #2c3650;padding-bottom:3px}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  .btns.four{grid-template-columns:repeat(4,1fr)}
+  button{background:#2a3450;color:#e8ecf3;border:1px solid #3c4870;border-radius:6px;padding:7px 4px;font:inherit;cursor:pointer}
+  button:hover{background:#34416a}
+  button.on{background:#ff8a1f;border-color:#ffb46b;color:#1b1b1b;font-weight:bold}
+  button.big{grid-column:span 2}
+  .grp{color:#8f9bb3;font-size:11.5px;margin:6px 0 3px}
+  .layers{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px}
+  .layers label{display:flex;align-items:center;gap:6px;cursor:pointer;padding:2px 0}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:2px}
+  .row{margin:7px 0}
+  .row .lab{display:flex;justify-content:space-between}
+  .row code{color:#9fd3ff;font-size:11px}
+  .row input[type=range]{width:100%}
+  select{background:#2a3450;color:#e8ecf3;border:1px solid #3c4870;border-radius:5px;padding:3px}
+  #explain{position:absolute;left:0;right:0;bottom:0;background:rgba(10,13,20,.86);border-top:1px solid #2c3650;padding:9px 14px;font-size:13px;line-height:1.5}
+  #explain b{color:#ffd23f}
+  #title{position:absolute;left:14px;top:10px;font-size:16px;font-weight:bold;color:#fff;text-shadow:0 2px 0 #000}
+  #title small{display:block;font-size:11.5px;color:#9fb0d0;font-weight:normal}
+  .comic{position:absolute;pointer-events:none;font-weight:900;font-family:'Arial Black','Malgun Gothic',sans-serif;white-space:nowrap;
+         -webkit-text-stroke:2px #111;paint-order:stroke fill;text-shadow:3px 3px 0 #111;transform-origin:center}
+  #speed{position:absolute;inset:0;pointer-events:none;opacity:0}
+  #speed i{position:absolute;background:#fff;height:3px;border-radius:2px}
+  #mute{width:100%}
+  .info{position:absolute;pointer-events:none;font-weight:700;font-size:13px;white-space:nowrap;font-family:'Malgun Gothic',sans-serif;
+        text-shadow:0 1px 2px #000,0 0 3px #000;transform-origin:center}
+  #speed.thin i{height:1px;opacity:.55}
+  #hud{position:absolute;right:12px;top:10px;background:rgba(10,13,20,.78);border:1px solid #2c3650;border-radius:6px;padding:6px 10px;font-size:12px;line-height:1.5;text-align:right}
+  #hud b{color:#ffd23f}
+  #hud .over{color:#ff6b5a}
+  .note{color:#8f9bb3;font-size:11px;line-height:1.45;margin-top:6px}
+  #hurt{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 60px 14px rgba(255,150,60,.55)}
+  #hurtdir{position:absolute;pointer-events:none;opacity:0;width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:14px solid rgba(255,170,80,.95);transform-origin:50% 50%}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="title">툰 이펙트 미리보기 v3 — 플립북 텍스처 시범<small id="sitname">상황 버튼을 누르세요</small></div>
+    <div id="hud"></div>
+    <div id="speed"></div>
+    <div id="hurt"></div><div id="hurtdir"></div>
+    <div id="explain"><b>로블록스에서는</b> 상황 버튼을 누르면 그 효과를 로블록스에서 무엇으로 만드는지 여기에 나옵니다.</div>
+  </div>
+  <div id="panel">
+    <h1>툰 이펙트 미리보기 v3</h1>
+    <div class="sub">v2 + 04_플립북_시범의 텍스처 3종(T-연기·T-불꽃 혀·T-불티, 4×4 플립북)을 로블록스 FlipbookLayout처럼 칸 넘김으로 재생 · ⑪ 확정안(작은 정보 글자, 약한 번쩍임+잔광, 내 탱크 피격 주황 테두리) 반영 · 참고 게임 그림 복제 없음</div>
+    <button id="style" class="on" style="width:100%">비교: 지금 v3 (눌러서 v2로)</button>
+
+    <h2>상황</h2>
+    <div class="btns">
+      <button data-sit="main">A 주포 사격</button>
+      <button data-sit="mg">B 기총 연사</button>
+    </div>
+    <div class="grp">C 탱크 피격</div>
+    <div class="btns four">
+      <button data-sit="tank-pen">관통</button>
+      <button data-sit="tank-rico">도탄</button>
+      <button data-sit="tank-block">불관통</button>
+      <button data-sit="tank-track">궤도</button>
+    </div>
+    <div class="btns" style="margin-top:5px">
+      <button data-sit="zhit">D 좀비 피격</button>
+      <button data-sit="zkill">E 좀비 처치</button>
+      <button data-sit="dash">F 대시</button>
+      <button data-sit="selfhit">G 내 탱크 피격</button>
+    </div>
+    <div class="btns" style="margin-top:8px">
+      <button id="target" class="big">맞는 쪽: 탱크 (눌러서 좀비로)</button>
+    </div>
+
+    <h2>효과 층 (영상 7단계)</h2>
+    <div class="layers" id="layers"></div>
+    <div class="btns" style="margin-top:6px">
+      <button id="alloff">전부 끔</button>
+      <button id="allon">전부 켬</button>
+    </div>
+
+    <h2>세기 (⑧ 설정 키)</h2>
+    <div class="row"><div class="lab">탱크 종류 <code>fx.tank_mul</code></div>
+      <select id="tank"><option value="1.3">v2 고철 망치 ×1.3</option><option value="1.0" selected>t34 초원 늑대 ×1.0</option><option value="0.8">m4 보안관 ×0.8</option></select></div>
+    <div id="sliders"></div>
+
+    <h2>보기·소리</h2>
+    <div class="row"><div class="lab">느리게 보기 <span id="tsv">1배</span></div>
+      <select id="timescale"><option value="1">1배</option><option value="0.5">0.5배</option><option value="0.25">0.25배</option><option value="0.1">0.1배</option></select></div>
+    <button id="mute">소리 켜기 (지금 음소거)</button>
+    <div class="note">v3 텍스처는 같은 폴더의 <code>flipbooks/</code>에서 읽습니다(로컬 http 서버나 GitHub Pages로 열기, 파일 더블클릭으로는 막힐 수 있음). 오른쪽 위 숫자 아래에 텍스처 읽기 결과가 나옵니다.</div>
+    <div class="note">소리는 브라우저에서 합성한 임시 소리입니다. 게임에서는 ⑤의 효과음 12종을 업로드해 씁니다. 크기·거리는 미리보기용 비율이며 게임 stud와 1:1이 아닙니다.</div>
+  </div>
+</div>
+
+<script src="three.min.js"></script>
+<script>
+'use strict';
+// ───────── 설정값(⑧ 키와 같은 이름) ─────────
+const CFG = {
+  tank_mul: 1.0,
+  muzzle_main_size: 3.0, muzzle_main_s: 0.08, muzzle_mg_size: 1.2, muzzle_mg_s: 0.04, muzzle_light_s: 0.05,
+  smoke_ring_s: 0.6, tracer_main_trail_s: 0.15, mg_tracer_every: 3,
+  hit_flash_s: 0.08, squash_amount: 0.2, squash_s: 0.16, knockback_tank: 0.15, knockback_zombie: 0.3,
+  gun_recoil: 0.4, gun_recoil_s: 0.25, hull_recoil_deg: 1.5,
+  cam_kick_main_deg: 0.8, cam_shake_main: 0.2, cam_shake_main_s: 0.2, cam_shake_mg: 0.03, cam_shake_mg_max: 0.06,
+  hitstop_s: 0.08, kill_throw_speed: 30, goo_drops_hit: 4, goo_drops_kill: 12,
+  decal_life_s: 8, shell_life_s: 2, text_pop_scale: 1.3, text_pop_s: 0.15, sound_pitch_jitter: 0.08,
+  // v2 새 키(⑧ v2)
+  v2_flame_tongues: 5, v2_spark_main: 24, v2_smoke_main: 10, v2_ember_main: 8, v2_smoke_life: 1.0,
+  v2_spark_hit: 26, v2_smoke_hit: 8, v2_spark_mg_hit: 6, v2_spark_rico: 14, v2_goo_hit: 8, v2_goo_kill: 30,
+  v2_outline_mul: 0.4, v2_flash_mul: 0.25, v2_info_text_px: 13,
+  budget: { particles: 500, decals: 60, shells: 20, main_shot: 200 },
+  // v3 새 키(04_플립북_시범 · 다음 손질 4개)
+  v3_tracer_main_len: 1.4, v3_smoke_darken_t: 0.25, v3_mg_core_mul: 1.4, v3_spark_mg_muzzle: 3,
+  v3_smoke_size_mul: 1.25, v3_flame_size_mul: 1.15, v3_spark_px: 0.09,
+};
+const SLIDERS = [
+  ['muzzle_main_size', '섬광 크기', 0, 6, 0.1, 'stud'],
+  ['v2_spark_main', '주포 불티 수', 0, 48, 1, '개'],
+  ['v2_smoke_main', '주포 연기 덩어리 수', 0, 20, 1, '개'],
+  ['v2_smoke_life', '연기 남는 시간 배율', 0.3, 2, 0.05, '배'],
+  ['v2_spark_hit', '관통 불티 수', 0, 48, 1, '개'],
+  ['cam_shake_main', '카메라 흔들림', 0, 0.6, 0.01, 'stud'],
+  ['hitstop_s', '처치 멈춤 시간', 0, 0.25, 0.01, '초'],
+  ['hit_flash_s', '흰 번쩍임 시간', 0, 0.25, 0.01, '초'],
+  ['squash_amount', '찌그러짐 정도', 0, 0.5, 0.01, '비율'],
+  ['mg_tracer_every', '기총 꼬리 간격', 1, 6, 1, '발'],
+  ['sound_pitch_jitter', '소리 음높이 변주', 0, 0.2, 0.01, '±비율'],
+];
+const LAYERS = [
+  ['fire', '섬광 코어·불꽃 혀', '#ff8a1f'], ['spark', '불티·잔불', '#ffc94a'], ['smoke', '연기 덩어리', '#7d7670'],
+  ['bullet', '탄', '#e0b000'], ['hit', '피격·글자', '#e5482d'], ['recoil', '반동·카메라', '#3a7bd5'],
+  ['debris', '파편·그을음·잔광', '#8b7b6b'], ['sound', '소리', '#8e44ad'], ['kill', '처치 멈춤·날림', '#cccccc'],
+];
+const on = {}; LAYERS.forEach(l => on[l[0]] = true);
+
+const EXPLAIN = {
+  main: ['A 주포 사격', '총구 섬광은 <b>ParticleEmitter</b>(2×2 플립북) + <b>PointLight</b> 0.05초, 탄은 <b>Neon 캡슐 + Trail + Bloom</b>, 포신·차체 반동은 <b>TweenService</b>, 카메라는 <b>TankCamera 흔들림</b>으로 만든다.'],
+  mg: ['B 기총 연사', '작은 별 섬광은 MG_Muzzle의 <b>ParticleEmitter:Emit(1)</b>, 꼬리는 3발에 1발 <b>Trail</b>, 탄피는 충돌 없는 작은 <b>파트</b>(동시 20개), 소리는 <b>Sound 4개 돌려 쓰기 + PlaybackSpeed ±8%</b>로 만든다.'],
+  'tank-pen': ['C 탱크 피격 — 관통', '흰 번쩍임은 <b>Highlight</b>(흰색 0.08초, 미리 만든 것 재사용), 불꽃은 <b>ParticleEmitter Squash</b>, 그을음은 <b>Decal</b>, "관통 -N"은 <b>BillboardGui</b> 팝으로 만든다.'],
+  'tank-rico': ['C 탱크 피격 — 도탄', '불꽃 줄기는 <b>ParticleEmitter Squash 3</b>, 튕긴 꼬리는 짧은 <b>Trail</b>, PING!은 <b>BillboardGui</b>, 소리는 <b>PlaybackSpeed 1.2 ±10%</b>로 만든다. 흰 번쩍임은 쓰지 않는다.'],
+  'tank-block': ['C 탱크 피격 — 불관통', '흰 번쩍임 없이 회색 먼지 <b>ParticleEmitter</b>, 긁힘 <b>Decal</b>(4초), "막힘" <b>BillboardGui</b>, 둔탁한 TUNK <b>Sound</b>로 만든다.'],
+  'tank-track': ['C 탱크 피격 — 궤도', '지금 <b>Effects.trackHit</b> 파편(물리 파트)에 별 섬광 <b>ParticleEmitter</b>를 더하고, 끊기면(두 번째마다) 25b 링크 펼침 + "궤도 파손!" <b>BillboardGui</b>를 띄운다.'],
+  zhit: ['D 좀비 피격', '번쩍임은 가까운 8마리만 <b>Highlight</b>, 나머지는 <b>몸 색 바꾸기</b>, 찌그러짐·밀림은 겉모습 <b>TweenService</b>, 체액은 녹색 <b>ParticleEmitter</b> + 바닥 <b>얇은 판</b>으로 만든다.'],
+  zkill: ['E 좀비 처치', '서버가 좀비를 지우는 순간 내 화면에 <b>시체 복제본(Anchored)</b>을 남기고, 복제본과 카메라만 0.08초 멈춘 뒤 <b>Anchored 해제 + 속도</b>를 줘서 날린다(게임 시간 전체 정지는 불가).'],
+  selfhit: ['G 내 탱크 피격', '01에는 없던 상황입니다.'],
+  dash: ['F 대시', '지금 있는 먼지 <b>ParticleEmitter</b>·시야각 킥·흔들림(<b>TankCamera.dashKick</b>)에 <b>ScreenGui 속도선</b>, 바닥 궤도 자국 <b>얇은 판</b>, WHOOSH <b>Sound</b>(dash.sound_id)를 더한다.'],
+};
+// v2 설명: 층마다 로블록스 기능
+const EXPLAIN_V2 = {
+  main: ['A 주포 사격 (v2)', '<b>코어</b>=ParticleEmitter 1개(LightEmission 1, 0.05초) · <b>불꽃 혀</b>=4×4 플립북 + Squash 5장 · <b>불티</b>=작은 점 24개(Orientation VelocityParallel로 늘어짐, Drag) · <b>연기 덩어리</b>=8×8 연기 플립북 10~20개(Color 시퀀스 주황→짙은 회색, Size 커짐) · <b>잔불</b>=깜빡이는 점 8개 · <b>빛</b>=PointLight 0.05초 · 탄 뒤 연기 줄은 Trail.'],
+  mg: ['B 기총 연사 (v2)', '<b>섬광</b>=작은 코어 + 불꽃 혀 2장(Emit(1)) · <b>탄 꼬리</b>=3발에 1발 가는 Beam/Trail · <b>총구 연기</b>=발마다 엷은 1줄기(쌓이면 안개) · <b>맞은 자리</b>=가는 불티 6개 + 작은 먼지 + 탄 자국 Decal(동시 상한) · 탄피=작은 파트.'],
+  'tank-pen': ['C 탱크 피격 — 관통 (v2)', '<b>번쩍임</b>=Highlight 대신 맞은 자리 코어 + 주황 잔광(SurfaceLight 또는 Neon 판 1초) · <b>불티</b>=26개 · <b>파편</b>=작은 조각 8개(3개는 뜨거운 Neon) · <b>연기</b>=짙은 연기 덩어리 8개 + 상처에서 1.5초 가는 연기 · <b>그을음</b>=Decal · 숫자는 작은 BillboardGui.'],
+  'tank-rico': ['C 탱크 피격 — 도탄 (v2)', '<b>불티 부채꼴</b>=좁은 각도 14개(늘어짐 큼) · <b>튕긴 꼬리</b>=가는 Trail · <b>먼지</b>=연기 플립북 1개 · <b>긁힘</b>=Decal · 글자 "도탄" 작게.'],
+  'tank-block': ['C 탱크 피격 — 불관통 (v2)', '<b>회색 먼지 덩어리</b>=연기 플립북 5개(밝은 회색) · <b>약한 불티</b>=5개 · <b>긁힘</b>=Decal 4초 · 글자 "막힘" 작게. 번쩍임 없음.'],
+  'tank-track': ['C 탱크 피격 — 궤도 (v2)', '<b>불티</b>=14개 · <b>링크 조각</b>=물리 파트 3~8개(지금 Effects.trackHit 재사용) · <b>흙먼지</b>=연기 플립북 4개 · 끊기면 "궤도 파손" 작은 글자.'],
+  zhit: ['D 좀비 피격 (v2)', '<b>번쩍임</b>=가까운 8마리만 Highlight(밝기 낮춤, 0.05초) · <b>체액 방울</b>=크기 섞인 8개(녹색, 가끔 보라) · <b>체액 안개</b>=연기 플립북을 녹색으로 1~2개 · <b>바닥 얼룩</b>=얇은 판(작고 불규칙) · 찌그러짐은 TweenService.'],
+  zkill: ['E 좀비 처치 (v2)', '<b>멈춤</b>=시체 복제본·카메라만 0.08초 · <b>터짐</b>=체액 방울 30개 + 안개 5개 + 얼룩 · 큰 글자 없음(정보 글자만).'],
+  selfhit: ['G 내 탱크 피격 (v2)', 'v2에는 화면 표시가 없었습니다(차체 번쩍임만). v3 버튼으로 비교하세요.'],
+  dash: ['F 대시 (v2)', '<b>흙먼지 덩어리</b>=연기 플립북(모래색) · <b>자갈</b>=작은 파트 · <b>궤도 자국</b>=가는 판 · <b>속도선</b>=ScreenGui 가는 선 · 시야각 킥은 TankCamera.dashKick.'],
+};
+
+// v3 설명: 플립북 3종으로 바꾼 층
+const EXPLAIN_V3 = Object.assign({}, EXPLAIN_V2, {
+  main: ['A 주포 사격 (v3)', '<b>코어</b>=ParticleEmitter 1개(0.05초) · <b>불꽃 혀</b>=T-불꽃 혀(Grid4x4, OneShot, Lifetime 0.08~0.11) 5장 · <b>불티</b>=T-불티 줄 24개(Orientation VelocityParallel) · <b>연기 덩어리</b>=T-연기(Grid4x4, OneShot) 10개 + 옆 4개 + 바닥 6개, Color 곡선 주황→회색이 <b>25%</b> 지점에서 짙어짐 · <b>잔불</b>=T-불티 점 8개 · 탄 꼬리 <b>1.4 stud</b>.'],
+  mg: ['B 기총 연사 (v3)', '<b>섬광</b>=코어 <b>×1.4</b> + T-불꽃 혀 2장 · <b>총구 불티</b>=<b>3개</b>(T-불티 줄) · <b>탄 꼬리</b>=3발에 1발 · <b>총구 연기</b>=T-연기 1개 · <b>맞은 자리</b>=T-불티 줄 6개 + 작은 연기 + 탄 자국 + 0.5초 잔광.'],
+  'tank-pen': ['C 탱크 피격 — 관통 (v3)', '<b>번쩍임</b>=차체 약한 주황 0.05초(흰색 아님) + <b>맞은 자리 잔광</b> 1.4초 · <b>불꽃</b>=T-불꽃 혀 3장 · <b>불티</b>=T-불티 줄 26개 · <b>연기</b>=T-연기 8개 + 상처 연기 6개 · 숫자는 작은 정보 글자 "관통 -12".'],
+  zhit: ['D 좀비 피격 (v3)', '<b>번쩍임</b>=약한 색 + <b>외곽선 밝게</b>(가까운 8마리만 Highlight, 나머지는 몸 색만) · 체액 방울·안개(T-연기 녹색)·얼룩.'],
+  selfhit: ['G 내 탱크 피격 (v3)', '<b>화면 가장자리</b>=ScreenGui 이미지(가장자리만 엷은 주황) 0.15초 · <b>맞은 방향 표시</b>=작은 화살표 0.6초(카메라 기준 각도) · 차체 약한 주황 번쩍임 · 작은 흔들림. 화면 전체를 덮는 색은 쓰지 않는다.'],
+});
+
+// ───────── 기본 장면 ─────────
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1b2233);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+const CAM_BASE = new THREE.Vector3(0, 6.6, 16), CAM_LOOK = new THREE.Vector3(0, 1.0, 0);
+scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x30283a, 0.5));
+const sun = new THREE.DirectionalLight(0xffffff, 0.6); sun.position.set(-4, 10, 6); scene.add(sun);
+const flashLight = new THREE.PointLight(0xffd27a, 0, 9); scene.add(flashLight);
+
+const gm = new THREE.DataTexture(new Uint8Array([70, 150, 255]), 3, 1, THREE.RedFormat);
+gm.minFilter = gm.magFilter = THREE.NearestFilter; gm.needsUpdate = true;
+const toon = c => new THREE.MeshToonMaterial({ color: c, gradientMap: gm });
+const basic = (c, o = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: o < 1, opacity: o });
+
+// 바닥·벽
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), toon(0x26304a)); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const grid = new THREE.GridHelper(60, 60, 0x3e4d73, 0x34405f); grid.position.y = 0.005; scene.add(grid);
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), toon(0x2c3754)); wall.position.set(10, 3, 0); wall.rotation.y = -Math.PI / 2; scene.add(wall);
+const wgrid = new THREE.GridHelper(14, 14, 0x4a5a85, 0x4a5a85); wgrid.rotation.z = Math.PI / 2; wgrid.position.set(9.98, 3, 0); wgrid.scale.set(6 / 14, 1, 1); scene.add(wgrid);
+
+// 외곽선(뒤집은 껍데기)
+const OUTLINE_MATS = [], OUTLINES = [];
+function outline(mesh, t = 0.06) {
+  const m = new THREE.MeshBasicMaterial({ color: 0x0c0c12, side: THREE.BackSide });
+  OUTLINE_MATS.push(m);
+  const o = new THREE.Mesh(mesh.geometry, m);
+  mesh.geometry.computeBoundingBox();
+  const s = mesh.geometry.boundingBox.getSize(new THREE.Vector3());
+  OUTLINES.push({ o, t, s });
+  o.scale.set(1 + 2 * t / Math.max(s.x, .01), 1 + 2 * t / Math.max(s.y, .01), 1 + 2 * t / Math.max(s.z, .01));
+  mesh.add(o);
+  return o;
+}
+function applyOutline() {
+  const f = STYLE !== '01' ? CFG.v2_outline_mul : 1;
+  OUTLINES.forEach(({ o, t, s }) => o.scale.set(1 + 2 * t * f / Math.max(s.x, .01), 1 + 2 * t * f / Math.max(s.y, .01), 1 + 2 * t * f / Math.max(s.z, .01)));
+}
+let STYLE = 'v3';
+function part(geo, color, parent, x, y, z, ol = 0.06) {
+  const m = new THREE.Mesh(geo, toon(color)); m.position.set(x, y, z); parent.add(m);
+  const o = ol ? outline(m, ol) : null;
+  return { m, o };
+}
+
+// 탱크 만들기 (dir = +1 오른쪽을 봄, -1 왼쪽)
+function makeTank(color, dir) {
+  const root = new THREE.Group(), vis = new THREE.Group(), body = new THREE.Group();
+  root.add(vis); vis.add(body);
+  const parts = [];
+  const tl = part(new THREE.BoxGeometry(3.4, 0.7, 0.45), 0x2a2a30, vis, 0, 0.36, 1.1);
+  const tr = part(new THREE.BoxGeometry(3.4, 0.7, 0.45), 0x2a2a30, vis, 0, 0.36, -1.1);
+  parts.push(tl, tr);
+  parts.push(part(new THREE.BoxGeometry(3.2, 0.8, 1.9), color, body, 0, 0.95, 0));
+  parts.push(part(new THREE.BoxGeometry(1.4, 0.6, 1.25), color, body, -0.2 * dir, 1.65, 0));
+  const pivot = new THREE.Group(); pivot.position.set(0.5 * dir, 1.65, 0); body.add(pivot);
+  const barrelGeo = new THREE.CylinderGeometry(0.11, 0.13, 1.9, 12); barrelGeo.rotateZ(Math.PI / 2);
+  parts.push(part(barrelGeo, color, pivot, 0.95 * dir, 0, 0, 0.04));
+  const tip = new THREE.Object3D(); tip.position.set(1.95 * dir, 0, 0); pivot.add(tip);
+  const mgTip = new THREE.Object3D(); mgTip.position.set(1.62 * dir, 1.05, 0.55); body.add(mgTip);
+  parts.push(part(new THREE.BoxGeometry(0.5, 0.1, 0.1), 0x333333, body, 1.4 * dir, 1.05, 0.55, 0.02));
+  scene.add(root);
+  return { root, vis, body, pivot, tip, mgTip, parts, trackL: tl.m, hp: 1, kind: 'tank' };
+}
+const shooter = makeTank(0xff8a1f, 1); shooter.root.position.set(-6, 0, 0);
+const tankT = makeTank(0x8c6bff, -1); tankT.root.position.set(5.6, 0, 0);
+
+// 좀비 캡슐
+function makeZombie() {
+  const root = new THREE.Group(), vis = new THREE.Group(); root.add(vis);
+  const parts = [];
+  parts.push(part(new THREE.CapsuleGeometry(0.55, 0.95, 6, 16), 0x7fa86a, vis, 0, 1.03, 0));
+  const eyeG = new THREE.SphereGeometry(0.09, 10, 8);
+  [0.18, -0.18].forEach(z => { const e = new THREE.Mesh(eyeG, basic(0xfff36b)); e.position.set(-0.5, 1.45, z); vis.add(e); });
+  const arm = new THREE.CapsuleGeometry(0.14, 0.6, 4, 8); arm.rotateZ(Math.PI / 2);
+  [0.45, -0.45].forEach(z => parts.push(part(arm, 0x6f9a5c, vis, -0.6, 1.15, z, 0.03)));
+  scene.add(root); root.position.set(5.6, 0, 0); root.visible = false;
+  return { root, vis, parts, hp: 1, kind: 'zombie', state: 'idle' };
+}
+const zombie = makeZombie();
+
+// 체력바(스프라이트)
+function makeBar(target, y) {
+  const bg = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x0c0c12 })); bg.scale.set(1.9, 0.2, 1);
+  const fill = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x6ee66e })); fill.center.set(0, 0.5); fill.scale.set(1.8, 0.12, 1);
+  bg.position.set(0, y, 0); fill.position.set(-0.9, y, 0.01);
+  target.root.add(bg, fill); target.bar = fill; target.barBg = bg;
+}
+makeBar(tankT, 3.0); makeBar(zombie, 2.6);
+let targetKind = 'tank';
+const target = () => targetKind === 'tank' ? tankT : zombie;
+function showTarget(kind) {
+  targetKind = kind;
+  tankT.root.visible = kind === 'tank';
+  zombie.root.visible = kind === 'zombie' && zombie.state !== 'gone';
+  if (kind === 'zombie' && zombie.state === 'gone') respawnZombie(0);
+  document.getElementById('target').textContent = kind === 'tank' ? '맞는 쪽: 탱크 (눌러서 좀비로)' : '맞는 쪽: 좀비 (눌러서 탱크로)';
+}
+
+// ───────── 납작한 텍스처(캔버스에 단색 모양 + 검은 외곽선) ─────────
+function canvasTex(size, draw) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'); g.lineJoin = 'round'; draw(g, size);
+  const t = new THREE.CanvasTexture(c); return t;
+}
+function starPath(g, cx, cy, r1, r2, n, rot) {
+  g.beginPath();
+  for (let k = 0; k < n * 2; k++) { const r = k % 2 ? r2 : r1, a = rot + Math.PI * k / n; g.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); }
+  g.closePath();
+}
+const TEX = {
+  star: canvasTex(256, (g, s) => {
+    const c = s / 2; g.lineWidth = 7; g.strokeStyle = '#111';
+    starPath(g, c, c, 120, 46, 6, 0.2); g.fillStyle = '#ff8a1f'; g.fill(); g.stroke();
+    starPath(g, c, c, 80, 32, 6, 0.2); g.fillStyle = '#ffd23f'; g.fill();
+    g.beginPath(); g.arc(c, c, 26, 0, 7); g.fillStyle = '#fff'; g.fill();
+  }),
+  starSmall: canvasTex(128, (g, s) => {
+    const c = s / 2; g.lineWidth = 5; g.strokeStyle = '#111';
+    starPath(g, c, c, 60, 20, 5, 0); g.fillStyle = '#ffd23f'; g.fill(); g.stroke();
+    g.beginPath(); g.arc(c, c, 14, 0, 7); g.fillStyle = '#fff'; g.fill();
+  }),
+  ring: canvasTex(128, (g, s) => {
+    const c = s / 2; g.lineWidth = 5; g.strokeStyle = '#111';
+    g.beginPath(); g.arc(c, c, 56, 0, 7); g.arc(c, c, 30, 0, 7, true); g.fillStyle = '#b8b8b8'; g.fill('evenodd');
+    g.beginPath(); g.arc(c, c, 56, 0, 7); g.stroke(); g.beginPath(); g.arc(c, c, 30, 0, 7); g.stroke();
+  }),
+  puff: canvasTex(128, (g, s) => {
+    g.lineWidth = 5; g.strokeStyle = '#111'; g.fillStyle = '#ffffff';
+    g.beginPath(); [[64, 70, 34], [40, 62, 24], [88, 60, 26], [62, 42, 26]].forEach(([x, y, r]) => { g.moveTo(x + r, y); g.arc(x, y, r, 0, 7); });
+    g.stroke(); g.fill();
+  }),
+  drop: canvasTex(64, (g) => { g.lineWidth = 4; g.strokeStyle = '#111'; g.beginPath(); g.arc(32, 32, 24, 0, 7); g.fillStyle = '#fff'; g.fill(); g.stroke(); g.beginPath(); g.arc(24, 24, 6, 0, 7); g.fillStyle = 'rgba(255,255,255,.0)'; g.fill(); }),
+  splat: canvasTex(128, (g) => {
+    g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 4; g.beginPath();
+    [[64, 64, 34], [100, 50, 12], [30, 88, 10], [94, 96, 9], [28, 36, 8], [70, 20, 7]].forEach(([x, y, r]) => { g.moveTo(x + r, y); g.arc(x, y, r, 0, 7); });
+    g.stroke(); g.fill();
+  }),
+  scorch: canvasTex(128, (g) => { starPath(g, 64, 64, 60, 30, 9, 0.3); g.fillStyle = '#2b2724'; g.fill(); g.beginPath(); g.arc(64, 64, 18, 0, 7); g.fillStyle = '#120f0d'; g.fill(); }),
+  scratch: canvasTex(128, (g) => { g.strokeStyle = '#d8d8d8'; g.lineCap = 'round'; [[20, 50, 108, 62, 6], [26, 70, 100, 76, 4], [40, 40, 90, 44, 3]].forEach(([a, b, c, d, w]) => { g.lineWidth = w; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }); }),
+};
+
+// ───────── 시간·애니·입자 ─────────
+let T = 0, timeScale = 1, freezeUntil = -1;
+const timers = [], anims = [], parts = [], decals = [], shells = [], texts = [];
+const after = (d, fn) => timers.push({ at: T + d, fn });
+const anim = (dur, fn, done) => anims.push({ t0: T, dur: Math.max(dur, 1e-4), fn, done });
+const rnd = (a, b) => a + Math.random() * (b - a);
+const ease = t => 1 - (1 - t) * (1 - t);
+
+function addSprite(tex, color, size, pos, extra = {}) {
+  const mat = new THREE.SpriteMaterial({ map: tex, color, transparent: true, depthWrite: false });
+  const s = new THREE.Sprite(mat); s.position.copy(pos); s.scale.set(size, size, 1); mat.rotation = extra.rot ?? rnd(0, 6.28);
+  scene.add(s);
+  return addP(Object.assign({ obj: s, s0: size, s1: size, life: 0.3, op0: 1, fadeStart: 0.5 }, extra));
+}
+function addP(p) {
+  p.age = 0; parts.push(p);
+  while (parts.length > CFG.budget.particles) killP(parts.shift());
+  return p;
+}
+function killP(p) { scene.remove(p.obj); if (p.ownMap) p.ownMap.dispose(); if (p.obj.material) p.obj.material.dispose(); }
+function streak(color, pos, vel, life, len = 0.35, grav = 10) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, len), basic(color, 0.999));
+  m.position.copy(pos); scene.add(m);
+  return addP({ obj: m, vel, grav, life, streak: true, s0: 1, s1: 0.2, mesh: true, op0: 1, fadeStart: 0.6 });
+}
+function chunk(color, pos, vel, life, size) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(size, size * 0.6, size * 1.3), toon(color));
+  m.position.copy(pos); m.rotation.set(rnd(0, 6), rnd(0, 6), 0); scene.add(m);
+  return addP({ obj: m, vel, grav: 14, life, floor: true, spin: new THREE.Vector3(rnd(-12, 12), rnd(-12, 12), 0), mesh: true, s0: 1, s1: 1, op0: 1, fadeStart: 0.8 });
+}
+function floorDecal(tex, color, x, z, size, life, rotY = rnd(0, 6.28)) {
+  if (!on.debris) return;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: tex, color, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  m.rotation.set(-Math.PI / 2, 0, rotY); m.position.set(x, 0.012 + decals.length * 0.0004, z); scene.add(m);
+  pushDecal({ m, t0: T, life, s: size, grow: true });
+}
+function wallDecal(parent, tex, color, local, size, life) {
+  if (!on.debris) return;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: tex, color, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  m.rotation.y = -Math.PI / 2; m.position.copy(local); parent.add(m);
+  pushDecal({ m, t0: T, life, s: size });
+}
+function pushDecal(d) {
+  decals.push(d);
+  while (decals.length > CFG.budget.decals) { const o = decals.shift(); o.m.parent.remove(o.m); o.m.material.dispose(); }
+}
+
+// 만화 글자(HTML 위에 겹침, 시뮬 시간으로 튀어나옴)
+function comic(text, pos, color, size = 34, rot = -8, life = 1.2) {
+  if (!on.hit) return;
+  const el = document.createElement('div');
+  let pk;
+  if (STYLE !== '01') { // 정보용 작은 글자: 회전·큰 팝 없음
+    el.className = 'info'; text = text.replace(/!/g, ''); size = CFG.v2_info_text_px; rot = 0; pk = 1.08;
+  } else el.className = 'comic';
+  el.textContent = text;
+  el.style.color = color; el.style.fontSize = size + 'px'; stage.appendChild(el);
+  texts.push({ el, pos: pos.clone(), t0: T, life, rot, pk });
+}
+
+// ───────── 소리(WebAudio 합성) ─────────
+const SFX = { ctx: null, on: false, noise: null, master: null };
+function sfxInit() {
+  if (SFX.ctx) return;
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  SFX.ctx = ctx; SFX.master = ctx.createGain(); SFX.master.gain.value = 0.45; SFX.master.connect(ctx.destination);
+  const b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  SFX.noise = b;
+}
+function envG(t0, a, d, peak) {
+  const g = SFX.ctx.createGain(); g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + d);
+  g.connect(SFX.master); return g;
+}
+function nz(r, dur, type, f, q, peak, fEnd) {
+  const c = SFX.ctx, t0 = c.currentTime, s = c.createBufferSource(); s.buffer = SFX.noise; s.playbackRate.value = r;
+  const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f * r, t0); fl.Q.value = q;
+  if (fEnd) fl.frequency.exponentialRampToValueAtTime(fEnd * r, t0 + dur);
+  s.connect(fl); fl.connect(envG(t0, 0.004, dur, peak)); s.start(t0); s.stop(t0 + dur + 0.05);
+}
+function tn(r, type, f0, f1, dur, peak) {
+  const c = SFX.ctx, t0 = c.currentTime, o = c.createOscillator(); o.type = type;
+  o.frequency.setValueAtTime(f0 * r, t0); o.frequency.exponentialRampToValueAtTime(Math.max(f1 * r, 20), t0 + dur);
+  o.connect(envG(t0, 0.003, dur, peak)); o.start(t0); o.stop(t0 + dur + 0.05);
+}
+const SOUNDS = {
+  crack: r => { nz(r, 0.22, 'lowpass', 3500, 0.7, 0.9, 400); tn(r, 'sine', 130, 40, 0.35, 0.9); },
+  tick: r => { nz(r, 0.045, 'highpass', 1500, 0.7, 0.35); tn(r, 'square', 320, 120, 0.04, 0.12); },
+  whiz: r => nz(r, 0.18, 'bandpass', 700, 5, 0.3, 4200),
+  thud: r => { tn(r, 'sine', 95, 45, 0.25, 0.8); nz(r, 0.12, 'lowpass', 800, 0.7, 0.5); },
+  clang: r => [520, 790, 1250, 1870].forEach(f => tn(r, 'triangle', f, f * 0.98, 0.45, 0.13)),
+  ping: r => { tn(r, 'sine', 2400, 1700, 0.35, 0.35); tn(r, 'sine', 3600, 2600, 0.2, 0.12); },
+  tunk: r => { tn(r, 'triangle', 220, 140, 0.15, 0.4); nz(r, 0.06, 'bandpass', 600, 2, 0.3); },
+  clank: r => { nz(r, 0.15, 'bandpass', 1800, 3, 0.4); [700, 1100].forEach(f => tn(r, 'square', f, f * 0.9, 0.12, 0.05)); },
+  snap: r => { nz(r, 0.08, 'highpass', 2500, 0.7, 0.7); tn(r, 'sawtooth', 400, 80, 0.15, 0.2); },
+  thwack: r => { tn(r, 'sine', 180, 70, 0.12, 0.6); nz(r, 0.08, 'lowpass', 1200, 0.7, 0.35); },
+  pop: r => { tn(r, 'sine', 620, 120, 0.12, 0.5); nz(r, 0.05, 'bandpass', 1500, 1, 0.4); },
+  boom: r => { tn(r, 'sine', 70, 30, 0.6, 0.9); nz(r, 0.4, 'lowpass', 500, 0.7, 0.5, 120); },
+  tink: r => tn(r * (1 + rnd(-0.07, 0.07)), 'sine', 3200, 3000, 0.12, 0.1),
+  whoosh: r => nz(r, 0.4, 'bandpass', 300, 1.5, 0.5, 2500),
+};
+function play(name, base = 1) {
+  if (!on.sound || !SFX.on || !SFX.ctx) return;
+  const j = CFG.sound_pitch_jitter, r = base * (1 + rnd(-j, j));
+  SOUNDS[name](r);
+}
+
+// ───────── 공용 효과 ─────────
+const K = () => CFG.tank_mul;
+const PS = 0.45; // 미리보기 비율: stud → 장면 단위
+let shake = { amp: 0, dur: 0, t0: -9 }, shakeOff = new THREE.Vector3(), kick = 0, fovKick = 0;
+function camShake(amp, dur) {
+  if (!on.recoil) return;
+  const left = Math.max(0, shake.amp * (1 - (T - shake.t0) / Math.max(shake.dur, 1e-4)));
+  shake = { amp: Math.max(left, amp), dur, t0: T };
+}
+function camKick(deg) {
+  if (!on.recoil) return;
+  const a = deg * 0.32; anim(0.2, t => kick = a * (t < 0.15 ? t / 0.15 : 1 - (t - 0.15) / 0.85));
+}
+function wpos(o) { return o.getWorldPosition(new THREE.Vector3()); }
+
+function setFlash(tgt, v) {
+  if (STYLE !== '01') { // 전체 흰 번쩍임 대신 낮은 밝기의 짧은 색 번쩍임, 외곽선 유지
+    const c = new THREE.Color(tgt.kind === 'tank' ? 0xff9a40 : 0xffffff).multiplyScalar(CFG.v2_flash_mul);
+    tgt.parts.forEach(p => p.m.material.emissive.copy(v ? c : new THREE.Color(0)));
+    if (STYLE === 'v3' && tgt.kind === 'zombie') tgt.parts.forEach(p => { if (p.o) p.o.material.color.set(v ? 0xe6ffc8 : 0x0c0c12); }); // 가까운 8마리만 외곽선 강조
+    return;
+  }
+  tgt.parts.forEach(p => { p.m.material.emissive.set(v ? 0xffffff : 0x000000); if (p.o) p.o.material.color.set(v ? 0x5a5a66 : 0x0c0c12); });
+}
+function flash(tgt, dur) { if (!on.hit) return; if (STYLE !== '01') dur *= 0.6; setFlash(tgt, true); after(dur, () => setFlash(tgt, false)); }
+function squash(tgt, a, kb, dur) {
+  if (!on.hit) return;
+  anim(dur, t => {
+    const k = t < 0.375 ? t / 0.375 : 1 - (t - 0.375) / 0.625;
+    tgt.vis.scale.set(1 + 0.5 * a * k, 1 - a * k, 1 + 0.5 * a * k);
+    tgt.vis.position.x = kb * k;
+  }, () => { tgt.vis.scale.set(1, 1, 1); tgt.vis.position.x = 0; });
+}
+function damage(tgt, d) {
+  tgt.hp = Math.max(0, tgt.hp - d); tgt.lastHit = T;
+  tgt.bar.scale.x = 1.8 * tgt.hp;
+  tgt.bar.material.color.set(tgt.hp > 0.5 ? 0x6ee66e : tgt.hp > 0.25 ? 0xf5d246 : 0xff8a1f);
+}
+
+function muzzleFlash(tip, size, life, tex, light) {
+  if (STYLE !== '01') return v2Muzzle(tip, K(), light);
+  if (!on.fire) return;
+  const pos = wpos(tip);
+  addSprite(tex, 0xffffff, size * 0.6, pos, { s0: size * 0.6, s1: size * 1.1, life, fadeStart: 0.5 });
+  if (light) { flashLight.position.copy(pos); anim(CFG.muzzle_light_s, t => flashLight.intensity = 4 * (1 - t), () => flashLight.intensity = 0); }
+}
+// 탄 + 꼬리
+function bullet(from, to, flight, width, color, trailS, visible, onHit) {
+  let head = null, trail = null, glow = null;
+  const v2 = STYLE !== '01', main = width >= 0.07;
+  if (v2) width *= 0.5; // v2: 가는 탄 꼬리
+  if (visible && on.bullet) {
+    const cg = new THREE.CapsuleGeometry(width, width * 4, 4, 8); cg.rotateZ(Math.PI / 2);
+    head = new THREE.Mesh(cg, basic(0xffffff)); scene.add(head);
+    trail = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), basic(color, 0.95)); scene.add(trail);
+    glow = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), basic(color, 0.3)); scene.add(glow);
+  }
+  const dir = to.clone().sub(from), len = dir.length(); dir.normalize();
+  const maxTrail = Math.min(STYLE === 'v3' && main ? CFG.v3_tracer_main_len : v2 ? 2.2 : 3.2, len);
+  const place = (headD, tailD, op) => {
+    if (!trail) return;
+    const l = Math.max(headD - tailD, 0.001), mid = from.clone().addScaledVector(dir, (headD + tailD) / 2);
+    [trail, glow].forEach((m, i) => { m.position.copy(mid); m.lookAt(to); m.scale.set(width * (i ? 3.2 : 1.6), width * (i ? 3.2 : 1.6), l); m.material.opacity = op * (i ? (v2 ? 0.12 : 0.3) : 0.95); });
+  };
+  let lastPuff = 0;
+  anim(flight, t => {
+    const d = len * t;
+    if (head) { head.position.copy(from).addScaledVector(dir, d); head.lookAt(to); head.rotateY(Math.PI / 2); }
+    place(d, Math.max(0, d - maxTrail), 1);
+    // v2 주포: 탄 뒤 엷은 연기 줄(Trail 대응)
+    if (v2 && main && visible && on.smoke && d - lastPuff > 1.6) { lastPuff = d; smoke(from.clone().addScaledVector(dir, d), { s0: 0.12, s1: 0.5, life: 0.7 * CFG.v2_smoke_life, color: 0xd9cbb4, c1: 0x8d8780, cT: 1, op0: 0.5, fadeStart: 0.2, drag: 1, rise: 0.3 }); }
+  }, () => {
+    if (head) scene.remove(head);
+    if (trail) anim(trailS, t => place(len, len - maxTrail * (1 - t), 1 - t), () => { scene.remove(trail); scene.remove(glow); });
+    onHit && onHit();
+  });
+}
+
+// ───────── 피격 묶음 ─────────
+function hitPen(p, tgt, dmg) {
+  if (STYLE !== '01') return v2HitPen(p, tgt, dmg);
+  flash(tgt, CFG.hit_flash_s);
+  if (on.hit) {
+    addSprite(TEX.star, 0xffffff, 1.6, p, { s0: 1.0, s1: 1.9, life: 0.12, fadeStart: 0.4 });
+    for (let i = 0; i < 9; i++) streak(i % 2 ? 0xffd23f : 0xff8a1f, p.clone(), new THREE.Vector3(rnd(-9, -2), rnd(1, 8), rnd(-6, 6)), rnd(0.28, 0.4));
+  }
+  squash(tgt, 0.06, CFG.knockback_tank * 1.4, CFG.squash_s);
+  if (on.debris) {
+    for (let i = 0; i < 4; i++) chunk(0x3c3a36, p.clone(), new THREE.Vector3(rnd(-6, -1), rnd(3, 7), rnd(-4, 4)), 0.7, rnd(0.12, 0.22));
+    after(0.05, () => { for (let i = 0; i < 6; i++) after(i * 0.12, () => addSprite(TEX.puff, 0x3a3532, 0.5, p.clone().add(new THREE.Vector3(rnd(-.2, .1), 0.1, rnd(-.2, .2))), { s0: 0.4, s1: 1.4, life: 1.0, op0: 0.85, fadeStart: 0.3, vel: new THREE.Vector3(rnd(-.4, 0), 1.2, 0) })); });
+    wallDecal(tgt.body, TEX.scorch, 0xffffff, new THREE.Vector3(-1.61, 0.95, rnd(-0.3, 0.3)), 0.8, CFG.decal_life_s);
+  }
+  comic('관통 -' + dmg, p.clone().add(new THREE.Vector3(0, 1.3, 0)), '#6EE66E', 26, -6, 1.2);
+  play('thud'); play('clang');
+  damage(tgt, 0.22);
+}
+function hitRico(p, tgt) {
+  if (STYLE !== '01') return v2HitRico(p, tgt);
+  const rd = new THREE.Vector3(-0.35, 0.8, 0.5).normalize();
+  if (on.hit) {
+    for (let i = 0; i < 8; i++) streak(0xf5d246, p.clone(), rd.clone().multiplyScalar(rnd(9, 15)).add(new THREE.Vector3(rnd(-2, 2), rnd(-2, 2), rnd(-2, 2))), rnd(0.15, 0.22), 0.5, 4);
+    addSprite(TEX.starSmall, 0xffffff, 0.8, p, { s0: 0.6, s1: 1.0, life: 0.06 });
+  }
+  if (on.bullet) bullet(p.clone(), p.clone().addScaledVector(rd, 7), 0.25, 0.07, 0xffe7a0, 0.12, true);
+  comic('PING!', p.clone().add(new THREE.Vector3(0, 1.4, 0)), '#F5D246', 40, -8, 1.2);
+  play('ping', 1.2);
+}
+function hitBlock(p, tgt) {
+  if (STYLE !== '01') return v2HitBlock(p, tgt);
+  if (on.hit) for (let i = 0; i < 6; i++) addSprite(TEX.puff, 0xbdbdbd, 0.4, p.clone(), { s0: 0.3, s1: 1.1, life: 0.3, vel: new THREE.Vector3(rnd(-3, -0.5), rnd(0, 2.5), rnd(-2, 2)), op0: 0.9, fadeStart: 0.3 });
+  wallDecal(tgt.body, TEX.scratch, 0xffffff, new THREE.Vector3(-1.61, 0.95, rnd(-0.3, 0.3)), 0.7, 4);
+  comic('막힘', p.clone().add(new THREE.Vector3(0, 1.3, 0)), '#C8C8C8', 26, -6, 1.2);
+  play('tunk');
+}
+let trackCount = 0;
+function hitTrack(p, tgt) {
+  const broke = (++trackCount % 2) === 0;
+  if (STYLE !== '01') return v2HitTrack(p, tgt, broke);
+  if (on.hit) {
+    addSprite(TEX.star, 0xffffff, 1.0, p, { s0: 0.6, s1: broke ? 1.6 : 1.1, life: 0.2 });
+    for (let i = 0; i < 6; i++) streak(0xf5d246, p.clone(), new THREE.Vector3(rnd(-7, -1), rnd(2, 7), rnd(0, 6)), rnd(0.15, 0.25), 0.4);
+  }
+  if (on.debris) for (let i = 0; i < (broke ? 6 : 2); i++) chunk(0x34322e, p.clone(), new THREE.Vector3(rnd(-5, 0), rnd(3, 7), rnd(0, 5)), 0.7, 0.16);
+  if (broke) {
+    comic('궤도 파손!', p.clone().add(new THREE.Vector3(0, 1.6, 0)), '#FF8A1F', 28, -6, 1.2);
+    play('snap');
+    const tr = tgt.trackL; anim(0.25, t => { tr.position.y = 0.36 - 0.25 * t; tr.rotation.x = 0.25 * t; });
+    after(2.0, () => anim(0.5, t => { tr.position.y = 0.11 + 0.25 * t; tr.rotation.x = 0.25 * (1 - t); }));
+  } else play('clank');
+}
+function zombieHit(p, z, mainGun) {
+  if (z.state !== 'idle') return;
+  flash(z, 0.06 * CFG.hit_flash_s / 0.08);
+  squash(z, CFG.squash_amount * (mainGun ? 1.5 : 1), CFG.knockback_zombie * (mainGun ? 3 : 1) * 1.2, CFG.squash_s);
+  if (on.hit) { if (STYLE !== '01') vs(V2.glow, p, { size: 0.35, s0: 0.4, s1: 0.15, life: 0.04, add: true, rot: 0, fadeStart: 0.2 }); else addSprite(TEX.starSmall, 0xffffff, 0.6, p, { s0: 0.5, s1: 0.9, life: 0.06 }); }
+  goo(p, STYLE !== '01' ? (mainGun ? 14 : CFG.v2_goo_hit) : (mainGun ? 6 : CFG.goo_drops_hit), 1);
+  play('thwack');
+  damage(z, mainGun ? 0.4 : 0.12);
+}
+function goo(p, n, power) {
+  if (STYLE !== '01') return v2Goo(p, n, power);
+  if (!on.debris) return;
+  for (let i = 0; i < n; i++) {
+    const d = addSprite(TEX.drop, 0x7bd63a, rnd(0.18, 0.3), p.clone(), {
+      vel: new THREE.Vector3(rnd(1, 6) * power, rnd(2, 6) * power, rnd(-3, 3)), grav: 14, life: 0.9, floor: true, fadeStart: 0.9, rot: 0,
+      onLand: q => { if (Math.random() < 0.6) floorDecal(TEX.splat, 0x7bd63a, q.obj.position.x, q.obj.position.z, rnd(0.5, 0.9) * power, 4); q.age = q.life; },
+    });
+  }
+}
+function zombieKill(p, z) {
+  if (z.state !== 'idle') return;
+  damage(z, 1);
+  const V = STYLE !== '01';
+  if (!V) comic('POW!', p.clone().add(new THREE.Vector3(0.2, 1.5, 0)), '#FFD23F', 46, -10, 1.0);
+  play('pop'); play('boom');
+  if (on.hit) { if (V) vs(V2.glow, p, { size: 0.8, s0: 1.0, s1: 0.3, life: 0.06, add: true, rot: 0, fadeStart: 0.2 }); else addSprite(TEX.star, 0xffffff, 1.4, p, { s0: 1.0, s1: 2.0, life: 0.12 }); }
+  if (!on.kill) { // 층을 끄면: 그냥 사라짐
+    goo(p, V ? CFG.v2_goo_kill : CFG.goo_drops_kill, 1.3);
+    z.state = 'gone'; z.root.visible = false; respawnZombie(1.0); return;
+  }
+  z.state = 'frozen'; const hs = CFG.hitstop_s;
+  if (on.hit) setFlash(z, true);
+  freezeUntil = T + hs;
+  after(hs, () => {
+    setFlash(z, false);
+    z.state = 'thrown';
+    z.vel = new THREE.Vector3(CFG.kill_throw_speed * 2 * 0.15, 5.5, rnd(-1, 1));
+    goo(p, V ? CFG.v2_goo_kill : Math.round(CFG.goo_drops_kill * 1.5), 1.4);
+    camShake(0.08 * PS * 3, 0.15);
+    after(1.1, () => anim(0.4, t => z.vis.scale.setScalar(1 - t), () => { z.state = 'gone'; z.root.visible = false; respawnZombie(0.6); }));
+  });
+}
+function respawnZombie(delay) {
+  after(delay, () => {
+    const z = zombie; z.state = 'idle'; z.root.position.set(5.6, 0, 0); z.vis.rotation.set(0, 0, 0); z.vis.position.set(0, 0, 0);
+    z.hp = 1; damage(z, 0); z.root.visible = targetKind === 'zombie';
+    anim(0.2, t => z.vis.scale.setScalar(ease(t)));
+  });
+}
+
+// ═════════ v2 스타일: Sea of Thieves(주포·폭발·연기·불티) + Deep Rock Galactic(기총·피격) 결 ═════════
+// 원칙: 형태는 단순(덩어리), 결은 세밀(3단 명암·노이즈 가장자리·가는 불티). 텍스처는 전부 코드로 생성(참고 게임 그림 복제 없음).
+const ADD = THREE.AdditiveBlending;
+function rng(seed) { let s = seed % 2147483647; if (s <= 0) s += 2147483646; return () => (s = s * 16807 % 2147483647) / 2147483647; }
+function vnoise(seed) {
+  const N = 64, g = new Float32Array(N * N), r = rng(seed * 7919 + 13);
+  for (let i = 0; i < N * N; i++) g[i] = r();
+  const sm = t => t * t * (3 - 2 * t);
+  return (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = sm(x - xi), yf = sm(y - yi);
+    const at = (a, b) => g[((b & 63) * N) + (a & 63)];
+    const a = at(xi, yi), b = at(xi + 1, yi), c = at(xi, yi + 1), d = at(xi + 1, yi + 1);
+    return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf;
+  };
+}
+const fbm = (n, x, y) => n(x, y) * 0.5 + n(x * 2.1 + 17, y * 2.1 + 5) * 0.3 + n(x * 4.3 + 3, y * 4.3 + 29) * 0.2;
+function pixCanvas(size, fn) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'), im = g.createImageData(size, size);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const o = fn((x + 0.5) / size, (y + 0.5) / size), i = (y * size + x) * 4;
+    im.data[i] = o[0]; im.data[i + 1] = o[1]; im.data[i + 2] = o[2]; im.data[i + 3] = o[3];
+  }
+  g.putImageData(im, 0, 0); return c;
+}
+const ctex = c => new THREE.CanvasTexture(c);
+// 연기 덩어리: 원 4~6개 겹침 + 노이즈로 가장자리 깨기 + 3단 명암(빛은 왼쪽 위) + 얇은 테두리 + 손그림 결 2~3줄
+function smokeTex(seed) {
+  const r = rng(seed), n = vnoise(seed), blobs = [];
+  const nb = 4 + Math.floor(r() * 3);
+  for (let i = 0; i < nb; i++) { const a = r() * 6.28, d = i ? 0.13 + r() * 0.1 : 0; blobs.push([0.5 + Math.cos(a) * d, 0.53 + Math.sin(a) * d * 0.8, i ? 0.15 + r() * 0.09 : 0.25]); }
+  const c = pixCanvas(128, (u, v) => {
+    let best = -9, bi = 0;
+    for (let i = 0; i < blobs.length; i++) { const [x, y, rr] = blobs[i]; const f = 1 - Math.hypot(u - x, v - y) / rr; if (f > best) { best = f; bi = i; } }
+    const nn = fbm(n, u * 7, v * 7) - 0.5, d = best + nn * 0.38;
+    if (d < 0.05) return [0, 0, 0, 0];
+    const [x, y, rr] = blobs[bi], nx = (u - x) / rr, ny = (v - y) / rr;
+    const L = -(nx * 0.62 + ny * 0.78) + nn * 1.1;
+    let tone = L > 0.28 ? 1 : L > -0.32 ? 0.76 : 0.54;
+    if (d < 0.1) tone = 0.34; // 얇은 테두리(연기에만)
+    const a = d < 0.075 ? (d - 0.05) / 0.025 : 1, gch = Math.round(tone * 255);
+    return [gch, gch, gch, Math.round(255 * Math.min(1, a))];
+  });
+  const g = c.getContext('2d'); g.globalCompositeOperation = 'source-atop';
+  g.strokeStyle = 'rgba(40,40,52,0.32)'; g.lineWidth = 2.2; g.lineCap = 'round';
+  for (let i = 0; i < 3; i++) { const [x, y, rr] = blobs[1 + Math.floor(r() * (blobs.length - 1))]; const a0 = 0.4 + r() * 1.2; g.beginPath(); g.arc(x * 128, y * 128, rr * 128 * (0.45 + r() * 0.25), a0, a0 + 1.0 + r() * 0.8); g.stroke(); }
+  return ctex(c);
+}
+// 불꽃 혀: 위로 뾰족한 물방울, 가장자리는 단단하게, 색 3띠(흰노랑 → 노랑 → 주황), 노이즈로 일렁임
+function flameTex(seed) {
+  const n = vnoise(seed);
+  return ctex(pixCanvas(128, (u, v) => {
+    const yb = 0.9, yt = 0.04; if (v > yb || v < yt) return [0, 0, 0, 0];
+    const s = (yb - v) / (yb - yt);
+    const w = 0.42 * Math.pow(Math.sin(Math.PI * Math.min(1, s * 1.05 + 0.08)), 0.7) * (1 - 0.5 * s);
+    const q = Math.abs(u - 0.5) / Math.max(w, 1e-3) + (fbm(n, u * 7, v * 5) - 0.5) * 0.5 + s * 0.12;
+    if (q > 1) return [0, 0, 0, 0];
+    if (q < 0.36) return [255, 250, 226, 255];
+    if (q < 0.66) return [255, 204, 72, 255];
+    return [255, 118, 30, 255];
+  }));
+}
+function glowTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.22, 'rgba(255,244,190,0.95)'); gr.addColorStop(0.55, 'rgba(255,170,70,0.35)'); gr.addColorStop(1, 'rgba(255,120,40,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return ctex(c);
+}
+function blotTex(seed, mode) { // 그을음·잔광·얼룩·탄 자국
+  const n = vnoise(seed), r = rng(seed + 3), sat = [];
+  for (let i = 0; i < 6; i++) { const a = r() * 6.28, d = 0.3 + r() * 0.12; sat.push([0.5 + Math.cos(a) * d, 0.5 + Math.sin(a) * d, 0.03 + r() * 0.04]); }
+  return ctex(pixCanvas(128, (u, v) => {
+    let d = 1 - Math.hypot(u - .5, v - .5) / (mode === 'mark' ? 0.2 : 0.38) + (fbm(n, u * 8, v * 8) - 0.5) * 0.7;
+    if (mode === 'splat') sat.forEach(([x, y, rr]) => { d = Math.max(d, 1 - Math.hypot(u - x, v - y) / rr); });
+    if (d < 0) return [0, 0, 0, 0];
+    if (mode === 'glow') { if (d < 0.45) return [0, 0, 0, 0]; const k = Math.min(1, (d - 0.45) / 0.3); return [255, (150 + 70 * k) | 0, 50, Math.round(230 * k)]; }
+    if (mode === 'splat') { const hi = (fbm(n, u * 5 + 9, v * 5) > 0.62) ? 255 : 200; const rim = d < 0.12 ? 150 : hi; return [rim, rim, rim, 235]; }
+    if (mode === 'mark') return [20, 18, 16, Math.round(240 * Math.min(1, d / 0.3))];
+    return [30, 26, 24, Math.round(225 * Math.min(1, d / 0.3))];
+  }));
+}
+function dropTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
+  g.fillStyle = '#c8c8c8'; g.beginPath(); g.arc(16, 16, 13, 0, 7); g.fill();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(16, 16, 11, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,1)'; g.globalAlpha = 0.9; g.beginPath(); g.arc(11, 11, 3.5, 0, 7); g.fill();
+  return ctex(c);
+}
+const V2 = {
+  smoke: [smokeTex(11), smokeTex(23), smokeTex(37), smokeTex(51)],
+  flame: [flameTex(5), flameTex(9), flameTex(14)],
+  glow: glowTex(), scorch: blotTex(71, 'scorch'), scorchGlow: blotTex(71, 'glow'),
+  splat: [blotTex(81, 'splat'), blotTex(97, 'splat')], mark: blotTex(63, 'mark'), drop: dropTex(),
+};
+const SPARK_GEO = new THREE.BoxGeometry(1, 1, 1);
+const popCurve = t => t < 0.25 ? t / 0.25 : 1 - (t - 0.25) / 0.75 * 0.5;
+
+// ═════════ v3: 플립북 텍스처(04_플립북_시범) ═════════
+// 로블록스 ParticleEmitter.FlipbookLayout = Grid4x4 흉내: 텍스처 한 장을 4×4로 나눠 UV(offset)만 옮긴다.
+//   OneShot = 입자 수명 동안 1→16칸 한 번, Random = 입자마다 한 칸 고정.
+window.__tex = { ok: [], fail: [] };
+const FBL = new THREE.TextureLoader();
+function loadFB(name) {
+  return FBL.load('flipbooks/' + name, () => window.__tex.ok.push(name), undefined,
+    () => { window.__tex.fail.push(name); window.__errors.push('texture load fail: ' + name); });
+}
+const FB = { smoke: loadFB('T_smoke.flipbook.png'), flame: loadFB('T_flame.flipbook.png'), spark: loadFB('T_spark.flipbook.png') };
+// 색 공간 변환 없이 그대로 표시(이 three r149 장면은 출력도 변환 없음 = 로블록스처럼 PNG 색 그대로)
+Object.values(FB).forEach(t => { t.repeat.set(0.25, 0.25); });
+function fbCell(tex, i) { const c = i % 4, r = (i / 4) | 0; tex.offset.set(c / 4, 1 - (r + 1) / 4); }
+function fbMap(kind, cell) { const t = FB[kind].clone(); t.needsUpdate = true; fbCell(t, cell); return t; }
+
+// v2 스프라이트(가로·세로 따로 커짐, 색 변화, 끌림, 떠오름, 회전, 깜빡임)
+function vs(tex, pos, o) {
+  if (STYLE === 'v3' && !o.fb && V2.flame.includes(tex)) { // 불꽃 혀 → T-불꽃 혀(뿌리가 칸 아래 가운데)
+    const m = CFG.v3_flame_size_mul;
+    o = Object.assign({}, o, { fb: 'flame', fbF0: 1 + ((Math.random() * 3) | 0), center: [0.5, 0.12],
+      sx0: o.sy0 * m, sx1: o.sy1 * m, sy0: o.sy0 * m, sy1: o.sy1 * m });
+  }
+  let ownMap = null;
+  if (o.fb) { ownMap = fbMap(o.fb, o.fbCell ?? o.fbF0 ?? 0); tex = ownMap; }
+  const mat = new THREE.SpriteMaterial({ map: tex, color: o.color ?? 0xffffff, transparent: true, depthWrite: false, blending: o.add ? ADD : THREE.NormalBlending });
+  const s = new THREE.Sprite(mat); s.position.copy(pos); if (o.center) s.center.set(o.center[0], o.center[1]);
+  mat.rotation = o.rot ?? rnd(0, 6.28); scene.add(s);
+  const p = Object.assign({ obj: s, s0: o.size ?? 1, s1: o.size ?? 1, life: 0.3, op0: 1, fadeStart: 0.5 }, o);
+  if (ownMap) { p.ownMap = ownMap; p.fbOnce = o.fbCell === undefined; p.fbF0 = o.fbF0 ?? 0; }
+  if (o.c1 !== undefined) { p.c0 = new THREE.Color(o.color ?? 0xffffff); p.c1 = new THREE.Color(o.c1); }
+  if ((p.rise || p.drag) && !p.vel) p.vel = new THREE.Vector3();
+  return addP(p);
+}
+function smoke(pos, o) {
+  if (!on.smoke) return null;
+  if (STYLE === 'v3') {
+    const d = Object.assign({ s0: 0.3, s1: 1.4, life: 1.5, color: 0xffb46a, c1: 0x6f6a66, cT: 0.35, op0: 0.95, fadeStart: 0.55, drag: 2.5, rise: 0.6 }, o);
+    const m = CFG.v3_smoke_size_mul;
+    if (d.cT < 1) d.cT = Math.min(d.cT, CFG.v3_smoke_darken_t); // 불빛 받은 주황 → 회색이 25% 지점에서 짙어짐
+    // 시트 안에서 이미 커지고 흩어지므로 크기 변화는 작게, 투명은 끝에서만
+    return vs(null, pos, Object.assign(d, { fb: 'smoke', s0: d.s1 * m * 0.7, s1: d.s1 * m, fadeStart: Math.max(d.fadeStart, 0.8), rot: rnd(-0.25, 0.25), rotSpd: rnd(-0.15, 0.15) }));
+  }
+  return vs(V2.smoke[(Math.random() * 4) | 0], pos, Object.assign({ s0: 0.3, s1: 1.4, life: 1.5, color: 0xffb46a, c1: 0x3b3836, cT: 0.35, op0: 0.95, fadeStart: 0.55, drag: 2.5, rise: 0.6, rotSpd: rnd(-0.5, 0.5) }, o));
+}
+// 가는 불티: 속도에 비례해 늘어남(로블록스: Orientation VelocityParallel + Squash)
+function spark(color, pos, vel, life, w = 0.03, grav = 9, drag = 1.5, stretch = 0.035, add = true) {
+  if (STYLE === 'v3') {
+    const px = CFG.v3_spark_px * w / 0.025;
+    return vs(null, pos, { fb: 'spark', fbCell: 6 + ((Math.random() * 10) | 0), color, add, vel, grav, drag, life, vstretch: stretch, w: px, rot: 0, op0: 1, fadeStart: 0.55, s0: 1, s1: 1 });
+  }
+  const m = new THREE.Mesh(SPARK_GEO, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1, blending: add ? ADD : THREE.NormalBlending, depthWrite: false }));
+  m.position.copy(pos); scene.add(m);
+  return addP({ obj: m, vel, grav, drag, life, streak: true, stretch, w, mesh: true, op0: 1, fadeStart: 0.55, s0: 1, s1: 1 });
+}
+function ember(pos, vel, color = 0xff9a40) {
+  if (!on.spark) return;
+  if (STYLE === 'v3') { vs(null, pos, { fb: 'spark', fbCell: (Math.random() * 6) | 0, size: rnd(0.16, 0.24), vel, drag: 1.8, rise: 0.8, life: rnd(0.8, 1.4), add: true, color, flicker: true, fadeStart: 0.5, rot: 0 }); return; }
+  vs(V2.glow, pos, { size: rnd(0.06, 0.1), s0: 0.1, s1: 0.05, vel, drag: 1.8, rise: 0.8, life: rnd(0.8, 1.4), add: true, color, flicker: true, fadeStart: 0.5 });
+}
+
+function v2Muzzle(tip, k, main) {
+  const pos = wpos(tip);
+  const S = (main ? CFG.muzzle_main_size : CFG.muzzle_mg_size) * PS * k;
+  const life = main ? CFG.muzzle_main_s : CFG.muzzle_mg_s;
+  if (on.fire) {
+    // 1 섬광 코어(흰·노랑, 아주 짧게)
+    const coreMul = STYLE === 'v3' && !main ? CFG.v3_mg_core_mul : 1;
+    vs(V2.glow, pos, { s0: S * 0.75 * coreMul, s1: S * 0.3 * coreMul, life: main ? 0.05 : 0.03, add: true, rot: 0, fadeStart: 0.2 });
+    // 2 불꽃 혀(앞으로 여러 장, 길이·각도 조금씩 다름)
+    const nT = main ? CFG.v2_flame_tongues : 2;
+    for (let i = 0; i < nT; i++) {
+      const a = i === 0 ? 0 : rnd(-0.38, 0.38), L = S * rnd(1.0, 1.4) * (i === 0 ? 1.3 : 1);
+      vs(V2.flame[i % 3], pos, { sx0: L * 0.3, sx1: L * 0.5, sy0: L * 0.6, sy1: L * 1.1, center: [0.5, 0.1], rot: -Math.PI / 2 + a, life: life * rnd(1.0, 1.4), curve: popCurve, fadeStart: 0.5 });
+    }
+    if (main) [0, Math.PI].forEach(r => vs(V2.flame[2], pos.clone().add(new THREE.Vector3(-0.12, 0, 0)), { sx0: S * 0.12, sx1: S * 0.22, sy0: S * 0.25, sy1: S * 0.5, center: [0.5, 0.1], rot: r, life: life * 0.8, curve: popCurve, fadeStart: 0.45 }));
+    flashLight.position.copy(pos); anim(CFG.muzzle_light_s * (main ? 1 : 0.6), t => flashLight.intensity = (main ? 4 : 1.4) * (1 - t), () => flashLight.intensity = 0);
+  }
+  // 3 불티(작고 많음, 앞쪽 원뿔)
+  if (on.spark) {
+    const nS = main ? CFG.v2_spark_main : (STYLE === 'v3' ? CFG.v3_spark_mg_muzzle : 2);
+    for (let i = 0; i < nS; i++) {
+      const v = new THREE.Vector3(1, rnd(-0.35, 0.45), rnd(-0.45, 0.45)).normalize().multiplyScalar(rnd(8, 22) * (main ? 1 : 0.6));
+      spark(Math.random() < 0.5 ? 0xffe08a : 0xffa040, pos.clone(), v, rnd(0.15, 0.4), rnd(0.018, 0.032));
+    }
+    if (main) for (let i = 0; i < CFG.v2_ember_main; i++) ember(pos.clone(), new THREE.Vector3(rnd(1, 5), rnd(0.5, 2.5), rnd(-1.5, 1.5)));
+  }
+  // 4 연기 덩어리(불빛 받은 주황 → 짙은 회색, 겹치며 커짐, 앞으로 밀리다 멈추고 떠오름)
+  if (main) after(0.04, () => {
+    const L = CFG.v2_smoke_life;
+    for (let i = 0; i < CFG.v2_smoke_main; i++) {
+      const f = rnd(0.1, 1);
+      smoke(pos.clone().add(new THREE.Vector3(f * 0.6, rnd(-.1, .1), rnd(-.15, .15))), { vel: new THREE.Vector3(rnd(2, 7) * f + 0.5, rnd(0, 1), rnd(-1, 1)), s0: S * 0.15, s1: S * rnd(1.3, 2.0), life: rnd(1.2, 2.0) * L, drag: 2.8, color: 0xffcf8a, c1: 0x5d5853, cT: 0.45, curve: t => 1 - Math.pow(1 - t, 3) });
+    }
+    [1, -1].forEach(sg => { for (let i = 0; i < 2; i++) smoke(pos.clone(), { vel: new THREE.Vector3(rnd(-0.5, 0.8), sg * rnd(1.5, 3), rnd(-0.8, 0.8)), s0: S * 0.25, s1: S * 1.1, life: rnd(1.0, 1.5) * L, drag: 3, color: 0xffcf8a, c1: 0x5d5853, cT: 0.45, curve: t => 1 - Math.pow(1 - t, 3) }); });
+    const bx = shooter.root.position.x; // 바닥 먼지(포구 폭풍)
+    for (let i = 0; i < 6; i++) { const sg = i % 2 ? 1 : -1; smoke(new THREE.Vector3(bx + rnd(-0.5, 1.5), 0.2, sg * rnd(1.3, 1.6)), { vel: new THREE.Vector3(rnd(-1, 2), rnd(0.2, 0.8), sg * rnd(1.5, 3)), s0: 0.3, s1: rnd(0.9, 1.3), life: rnd(0.8, 1.2) * L, color: 0xcdbb95, c1: 0x9a8b70, cT: 1, op0: 0.85, rise: 0.1 }); }
+  });
+  else smoke(pos.clone(), { vel: new THREE.Vector3(rnd(0.8, 1.6), rnd(0.3, 0.8), 0), s0: 0.08, s1: 0.45, life: 0.8, color: 0xd8c8b0, c1: 0x6e6a66, cT: 0.5, op0: 0.55, fadeStart: 0.3, drag: 2 });
+}
+
+function v2HitPen(p, tgt, dmg) {
+  flash(tgt, CFG.hit_flash_s);
+  if (on.fire) {
+    vs(V2.glow, p, { s0: 1.1, s1: 0.4, life: 0.06, add: true, rot: 0, fadeStart: 0.2 });
+    for (let i = 0; i < 3; i++) vs(V2.flame[i], p, { sx0: 0.14, sx1: 0.28, sy0: 0.3, sy1: 0.65, center: [0.5, 0.1], rot: Math.PI / 2 + rnd(-0.6, 0.6), life: rnd(0.08, 0.12), curve: popCurve, fadeStart: 0.45 });
+  }
+  if (on.spark) {
+    for (let i = 0; i < CFG.v2_spark_hit; i++) spark(Math.random() < 0.6 ? 0xffe08a : 0xff8a30, p.clone(), new THREE.Vector3(rnd(-1, -0.2), rnd(-0.2, 1), rnd(-0.8, 0.8)).normalize().multiplyScalar(rnd(6, 16)), rnd(0.2, 0.5), rnd(0.016, 0.028), 12);
+    for (let i = 0; i < 6; i++) ember(p.clone(), new THREE.Vector3(rnd(-2, -0.3), rnd(0.5, 2), rnd(-1, 1)), 0xff8a30);
+  }
+  squash(tgt, 0.04, CFG.knockback_tank * 1.4, CFG.squash_s);
+  if (on.debris) {
+    for (let i = 0; i < 8; i++) { const hot = i < 3; const c = chunk(0x3c3a36, p.clone(), new THREE.Vector3(rnd(-6, -1), rnd(2, 7), rnd(-4, 4)), rnd(0.6, 1.0), rnd(0.05, 0.12)); if (hot) c.obj.material = new THREE.MeshBasicMaterial({ color: 0xff9a40 }); }
+    const z = rnd(-0.3, 0.3);
+    wallDecal(tgt.body, V2.scorch, 0xffffff, new THREE.Vector3(-1.61, 0.95, z), 0.75, CFG.decal_life_s);
+    wallDecal(tgt.body, V2.scorchGlow, 0xffffff, new THREE.Vector3(-1.615, 0.95, z), 0.55, 1.4); // 잔광 1초 남짓
+  }
+  after(0.03, () => { for (let i = 0; i < CFG.v2_smoke_hit; i++) after(i * 0.05, () => smoke(p.clone().add(new THREE.Vector3(rnd(-.3, 0), rnd(-.1, .2), rnd(-.2, .2))), { vel: new THREE.Vector3(rnd(-1.5, -0.3), rnd(0.8, 1.8), rnd(-.4, .4)), s0: 0.2, s1: rnd(0.8, 1.3), life: rnd(1.2, 1.8) * CFG.v2_smoke_life, color: 0xff9a50, c1: 0x2e2b2a, cT: 0.25, drag: 1.5, rise: 0.4 })); });
+  for (let i = 0; i < 6; i++) after(0.35 + i * 0.25, () => smoke(p.clone().add(new THREE.Vector3(-0.05, 0.05, 0)), { vel: new THREE.Vector3(rnd(-0.4, 0), 1.2, 0), s0: 0.08, s1: 0.4, life: 1.0 * CFG.v2_smoke_life, color: 0x55504c, c1: 0x2a2826, cT: 1, op0: 0.7, fadeStart: 0.3, drag: 0.5, rise: 0.3 }));
+  comic('관통 -' + dmg, p.clone().add(new THREE.Vector3(0, 1.1, 0)), '#9BE88A');
+  play('thud'); play('clang');
+  damage(tgt, 0.22);
+}
+function v2HitRico(p, tgt) {
+  const rd = new THREE.Vector3(-0.35, 0.8, 0.5).normalize();
+  if (on.fire) vs(V2.glow, p, { s0: 0.6, s1: 0.2, life: 0.04, add: true, rot: 0, fadeStart: 0.2 });
+  if (on.spark) for (let i = 0; i < CFG.v2_spark_rico; i++) spark(0xfff0b0, p.clone(), rd.clone().multiplyScalar(rnd(10, 20)).add(new THREE.Vector3(rnd(-3, 3), rnd(-3, 3), rnd(-3, 3))), rnd(0.12, 0.3), rnd(0.014, 0.024), 6, 1, 0.05);
+  smoke(p.clone(), { vel: rd.clone().multiplyScalar(1.2), s0: 0.1, s1: 0.5, life: 0.6, color: 0xd8d0c0, c1: 0x8a8580, cT: 1, op0: 0.7, fadeStart: 0.3 });
+  if (on.bullet) bullet(p.clone(), p.clone().addScaledVector(rd, 7), 0.25, 0.06, 0xffe7a0, 0.12, true);
+  wallDecal(tgt.body, TEX.scratch, 0xffffff, new THREE.Vector3(-1.61, 1.25, 0.5), 0.45, 4);
+  comic('도탄', p.clone().add(new THREE.Vector3(0, 1.0, 0)), '#F5D246');
+  play('ping', 1.2);
+}
+function v2HitBlock(p, tgt) {
+  for (let i = 0; i < 5; i++) smoke(p.clone(), { vel: new THREE.Vector3(rnd(-3, -0.5), rnd(0, 2), rnd(-1.5, 1.5)), s0: 0.15, s1: rnd(0.5, 0.8), life: rnd(0.5, 0.8), color: 0xd2d2d2, c1: 0x8c8c8c, cT: 1, op0: 0.85, fadeStart: 0.35, drag: 4, rise: 0.2 });
+  if (on.spark) for (let i = 0; i < 5; i++) spark(0xd8b070, p.clone(), new THREE.Vector3(rnd(-5, -1), rnd(0, 4), rnd(-3, 3)), rnd(0.08, 0.16), 0.016, 8);
+  wallDecal(tgt.body, TEX.scratch, 0xffffff, new THREE.Vector3(-1.61, 0.95, rnd(-0.3, 0.3)), 0.6, 4);
+  comic('막힘', p.clone().add(new THREE.Vector3(0, 1.0, 0)), '#C8C8C8');
+  play('tunk');
+}
+function v2HitTrack(p, tgt, broke) {
+  if (on.fire) vs(V2.glow, p, { s0: 0.7, s1: 0.25, life: 0.05, add: true, rot: 0, fadeStart: 0.2 });
+  if (on.spark) for (let i = 0; i < 14; i++) spark(0xffd27a, p.clone(), new THREE.Vector3(rnd(-7, -1), rnd(2, 7), rnd(0, 6)), rnd(0.15, 0.35), 0.02, 12);
+  if (on.debris) for (let i = 0; i < (broke ? 8 : 3); i++) chunk(0x34322e, p.clone(), new THREE.Vector3(rnd(-5, 0), rnd(3, 7), rnd(0, 5)), 0.8, rnd(0.07, 0.14));
+  for (let i = 0; i < 4; i++) smoke(p.clone().setY(0.2), { vel: new THREE.Vector3(rnd(-2, 0), rnd(0.3, 1), rnd(0, 2)), s0: 0.2, s1: rnd(0.7, 1.0), life: rnd(0.8, 1.2), color: 0xcdbb95, c1: 0x8a7c66, cT: 1, op0: 0.85, rise: 0.1 });
+  if (broke) {
+    comic('궤도 파손', p.clone().add(new THREE.Vector3(0, 1.3, 0)), '#FFB46B');
+    play('snap');
+    const tr = tgt.trackL; anim(0.25, t => { tr.position.y = 0.36 - 0.25 * t; tr.rotation.x = 0.25 * t; });
+    after(2.0, () => anim(0.5, t => { tr.position.y = 0.11 + 0.25 * t; tr.rotation.x = 0.25 * (1 - t); }));
+  } else play('clank');
+}
+// 기총 맞은 자리(DRG 결): 가는 불티 몇 개 + 작은 코어 + 작은 먼지 + 탄 자국
+function v2SmallHit(p) {
+  if (on.fire) vs(V2.glow, p, { s0: 0.35, s1: 0.12, life: 0.035, add: true, rot: 0, fadeStart: 0.2 });
+  const onTank = targetKind === 'tank';
+  if (on.spark && onTank) for (let i = 0; i < CFG.v2_spark_mg_hit; i++) spark(Math.random() < 0.5 ? 0xfff0b0 : 0xffc060, p.clone(), new THREE.Vector3(rnd(-7, -1.5), rnd(0, 5), rnd(-3.5, 3.5)), rnd(0.08, 0.2), rnd(0.012, 0.02), 10, 1, 0.04);
+  if (onTank) {
+    smoke(p.clone(), { vel: new THREE.Vector3(rnd(-1.5, -0.4), rnd(0.2, 0.9), rnd(-0.5, 0.5)), s0: 0.06, s1: 0.32, life: 0.45, color: 0xcfc6b8, c1: 0x7a7570, cT: 1, op0: 0.7, fadeStart: 0.3, drag: 3, rise: 0.2 });
+    wallDecal(tankT.body, V2.mark, 0xffffff, new THREE.Vector3(-1.612, p.y, p.z), 0.18, CFG.decal_life_s);
+    if (STYLE === 'v3') wallDecal(tankT.body, V2.scorchGlow, 0xffffff, new THREE.Vector3(-1.615, p.y, p.z), 0.16, 0.5); // 맞은 자리 잔광
+  }
+}
+function v2Goo(p, n, power) {
+  if (!on.debris) return;
+  if (n < 4) n *= 2;
+  for (let i = 0; i < n; i++) {
+    const big = Math.random() < 0.25, col = Math.random() < 0.18 ? 0xa65bd6 : 0x7bd63a;
+    vs(V2.drop, p.clone(), {
+      size: big ? rnd(0.13, 0.2) : rnd(0.05, 0.1), vel: new THREE.Vector3(rnd(1, 6) * power, rnd(1.5, 6) * power, rnd(-3, 3)), grav: 14, life: 0.9, floor: true, fadeStart: 0.9, rot: 0, color: col,
+      onLand: q => { if (big || Math.random() < 0.3) floorDecal(V2.splat[(Math.random() * 2) | 0], col, q.obj.position.x, q.obj.position.z, (big ? rnd(0.4, 0.7) : rnd(0.15, 0.3)) * power, 4); q.age = q.life; },
+    });
+  }
+  for (let i = 0; i < Math.ceil(n / 4); i++) spark(0x7bd63a, p.clone(), new THREE.Vector3(rnd(2, 7) * power, rnd(0, 4), rnd(-3, 3)), rnd(0.12, 0.2), 0.03, 14, 1, 0.03, false); // 체액 줄기
+  for (let i = 0; i < Math.ceil(n / 6); i++) smoke(p.clone(), { vel: new THREE.Vector3(rnd(0.5, 2) * power, rnd(0, 1), rnd(-1, 1)), s0: 0.15, s1: rnd(0.5, 0.8) * power, life: 0.5, color: 0xa6ec7a, c1: 0x5c8a40, cT: 1, op0: 0.75, fadeStart: 0.25, drag: 3, rise: 0 });
+}
+function v2Dash() {
+  const k = K(), r = shooter.root, x0 = -6, dist = 2.6;
+  anim(0.35, t => r.position.x = x0 + dist * ease(t));
+  after(1.0, () => anim(1.0, t => r.position.x = x0 + dist * (1 - ease(t))));
+  if (on.recoil) {
+    anim(0.4, t => shooter.body.rotation.z = 0.05 * (t < 0.2 ? t / 0.2 : 1 - (t - 0.2) / 0.8));
+    anim(0.4, t => fovKick = 8 * (t < 0.15 ? t / 0.15 : 1 - ease((t - 0.15) / 0.85)), () => fovKick = 0);
+    camShake(0.12 * PS * 2.5, 0.25);
+  }
+  if (on.fire) { const sp = document.getElementById('speed'); anim(0.35, t => sp.style.opacity = String((1 - t) * 0.7), () => sp.style.opacity = '0'); }
+  for (let i = 0; i < 10; i++) after(i * 0.035, () => {
+    [1.0, -1.0].forEach(z => {
+      for (let j = 0; j < (k > 1.1 ? 2 : 1); j++) smoke(new THREE.Vector3(r.position.x - 1.7, 0.22, z + rnd(-.2, .2)), { vel: new THREE.Vector3(rnd(-4, -1.5), rnd(0.4, 1.6), z * rnd(0, 1.4)), s0: 0.2, s1: rnd(0.7, 1.2), life: rnd(0.6, 1.1), color: 0xd9c8a0, c1: 0x9c8c6c, cT: 1, op0: 0.88, fadeStart: 0.35, drag: 2.5, rise: 0.15 });
+      if (on.debris && Math.random() < 0.5) chunk(0x6b5b4b, new THREE.Vector3(r.position.x - 1.6, 0.15, z), new THREE.Vector3(rnd(-4, -1), rnd(1.5, 3), z * rnd(0, 1)), 0.6, rnd(0.04, 0.07));
+      floorDecal(TEX.scratch, 0x161616, r.position.x - 1.2, z * 1.1, 0.45, 2, Math.PI);
+    });
+  });
+  play('whoosh', k > 1.1 ? 0.9 : 1);
+}
+function setStyle(s) {
+  STYLE = s; applyOutline();
+  document.getElementById('speed').classList.toggle('thin', s !== '01');
+  const b = document.getElementById('style');
+  b.textContent = s === 'v3' ? '비교: 지금 v3 (눌러서 v2로)' : '비교: 지금 v2 (눌러서 v3로)';
+  b.classList.toggle('on', s === 'v3');
+  document.getElementById('title').firstChild.textContent = s === 'v3' ? '툰 이펙트 미리보기 v3 — 플립북 텍스처 시범' : '툰 이펙트 미리보기 v2 — 코드 도형(비교용)';
+}
+const stat = { peak: 0, sit: '-' };
+
+// ───────── 상황 ─────────
+const hitPoint = {
+  tank: () => new THREE.Vector3(5.6 - 1.62, 0.95, 0),
+  track: () => new THREE.Vector3(5.6 - 1.72, 0.36, 1.1),
+  zombie: () => new THREE.Vector3(5.6 - 0.55, 1.15, 0),
+};
+function mainShot(onArrive, aim) {
+  const k = K(), tip = shooter.tip, from = wpos(tip);
+  muzzleFlash(tip, CFG.muzzle_main_size * PS * k, CFG.muzzle_main_s, TEX.star, true);
+  if (on.fire && STYLE !== 'v2') after(0.03, () => addSprite(TEX.ring, 0xffffff, 0.5, wpos(tip), { s0: 0.4 * k, s1: 2.2 * k, life: CFG.smoke_ring_s, op0: 0.85, fadeStart: 0.2, vel: new THREE.Vector3(1.2, 0.4, 0), rot: 0 }));
+  if (on.recoil) {
+    const back = CFG.gun_recoil * k * 0.9, deg = CFG.hull_recoil_deg * k * Math.PI / 180;
+    anim(CFG.gun_recoil_s, t => shooter.pivot.position.x = 0.5 - back * (t < 0.24 ? t / 0.24 : 1 - (t - 0.24) / 0.76));
+    anim(0.3, t => shooter.body.rotation.z = deg * 2 * (t < 0.2 ? t / 0.2 : 1 - ease((t - 0.2) / 0.8)));
+    anim(0.25, t => shooter.vis.position.x = -0.12 * k * (t < 0.2 ? t / 0.2 : 1 - (t - 0.2) / 0.8));
+  }
+  camKick(CFG.cam_kick_main_deg * k); camShake(CFG.cam_shake_main * k * PS * 1.4, CFG.cam_shake_main_s);
+  play('crack', k > 1.1 ? 0.9 : 1);
+  bullet(from, aim, 0.12, 0.09, 0xffe7a0, CFG.tracer_main_trail_s, true, onArrive);
+}
+function mgBurst(n, onEach) {
+  for (let i = 0; i < n; i++) after(i * 0.1, () => {
+    const tip = shooter.mgTip, from = wpos(tip);
+    muzzleFlash(tip, CFG.muzzle_mg_size * PS * 1.2, CFG.muzzle_mg_s, TEX.starSmall, false);
+    play('tick');
+    const left = Math.max(0, shake.amp * (1 - (T - shake.t0) / Math.max(shake.dur, 1e-4)));
+    camShake(Math.min(left + CFG.cam_shake_mg * PS * 2, CFG.cam_shake_mg_max * PS * 2), 0.12);
+    if (on.debris) {
+      const sp = from.clone().add(new THREE.Vector3(-0.9, 0.05, 0.1));
+      const s = chunk(0xe0b000, sp, new THREE.Vector3(rnd(-1.5, 0.5), rnd(3, 4.5), rnd(2, 3.5)), CFG.shell_life_s, 0.08);
+      s.obj.material = basic(0xe0b000, 0.999); s.onLand = () => play('tink');
+      shells.push(s); while (shells.length > CFG.budget.shells) { const o = shells.shift(); o.age = o.life; }
+    }
+    const aim = onEach.aim().add(new THREE.Vector3(0, rnd(-.12, .12), rnd(-.15, .15)));
+    const vis = (i % Math.max(1, Math.round(CFG.mg_tracer_every))) === 0;
+    bullet(from, aim, 0.08, 0.04, 0xfff3c4, 0.08, vis, () => onEach.hit(aim, i));
+  });
+}
+function smallSparks(p) {
+  if (STYLE !== '01') return v2SmallHit(p);
+  if (!on.hit) return;
+  for (let i = 0; i < 3; i++) streak(0xffd23f, p.clone(), new THREE.Vector3(rnd(-6, -1), rnd(1, 5), rnd(-3, 3)), rnd(0.1, 0.15), 0.25, 8);
+}
+function dash() {
+  if (STYLE !== '01') return v2Dash();
+  const k = K(), r = shooter.root, x0 = -6, dist = 2.6;
+  anim(0.35, t => r.position.x = x0 + dist * ease(t));
+  after(1.0, () => anim(1.0, t => r.position.x = x0 + dist * (1 - ease(t))));
+  if (on.recoil) {
+    anim(0.4, t => shooter.body.rotation.z = 0.05 * (t < 0.2 ? t / 0.2 : 1 - (t - 0.2) / 0.8));
+    anim(0.4, t => fovKick = 8 * (t < 0.15 ? t / 0.15 : 1 - ease((t - 0.15) / 0.85)), () => fovKick = 0);
+    camShake(0.12 * PS * 2.5, 0.25);
+  }
+  if (on.fire) { const sp = document.getElementById('speed'); anim(0.35, t => sp.style.opacity = String((1 - t) * 0.9), () => sp.style.opacity = '0'); }
+  if (on.debris) {
+    const n = Math.round(40 * (k > 1.1 ? 1.3 : 1));
+    for (let i = 0; i < 12; i++) after(i * 0.03, () => {
+      [1.0, -1.0].forEach(z => {
+        for (let j = 0; j < Math.ceil(n / 24); j++) addSprite(TEX.puff, 0xc9b896, 0.4, new THREE.Vector3(r.position.x - 1.7, 0.25, z + rnd(-.2, .2)),
+          { s0: 0.35, s1: rnd(1.0, 1.6), life: rnd(0.5, 0.9), vel: new THREE.Vector3(rnd(-4, -1.5), rnd(0.5, 2), z * rnd(0, 1.5)), op0: 0.9, fadeStart: 0.35 });
+        floorDecal(TEX.scratch, 0x161616, r.position.x - 1.2, z * 1.1, 0.55, 2, Math.PI / 2 + Math.PI / 2);
+      });
+    });
+  }
+  play('whoosh', k > 1.1 ? 0.9 : 1);
+}
+
+// G 내 탱크 피격: 화면 가장자리 엷은 주황 0.15초 + 맞은 방향 작은 표시(⑪ 확정)
+function selfHit() {
+  const from = new THREE.Vector3(9, 1.6, rnd(-1.5, 1.5)), to = shooter.root.position.clone().add(new THREE.Vector3(1.55, 0.95, from.z * 0.2));
+  if (on.bullet) bullet(from, to, 0.14, 0.09, 0xffe7a0, 0.1, true, () => {
+    flash(shooter, CFG.hit_flash_s);
+    if (on.spark) for (let i = 0; i < 10; i++) spark(0xffd27a, to.clone(), new THREE.Vector3(rnd(0.5, 4), rnd(0.5, 4), rnd(-3, 3)), rnd(0.12, 0.3), 0.02, 10);
+    if (on.recoil) camShake(0.08 * PS * 2, 0.15);
+    play('clang');
+    if (STYLE !== 'v3' || !on.hit) return;
+    const hurt = document.getElementById('hurt');
+    anim(0.15, t => hurt.style.opacity = String(0.9 * (t < 0.3 ? t / 0.3 : 1 - (t - 0.3) / 0.7)), () => hurt.style.opacity = '0');
+    // 화면에서 '나 → 쏜 쪽' 방향을 구해 가장자리 쪽 작은 화살표
+    const a = to.clone().project(camera), b = from.clone().project(camera);
+    const w = stage.clientWidth, h = stage.clientHeight;
+    const ang = Math.atan2(-(b.y - a.y) * h, (b.x - a.x) * w);
+    const cx = w / 2 + Math.cos(ang) * Math.min(w, h) * 0.36, cy = h / 2 + Math.sin(ang) * Math.min(w, h) * 0.36;
+    const d = document.getElementById('hurtdir');
+    d.style.left = (cx - 8) + 'px'; d.style.top = (cy - 7) + 'px'; d.style.transform = `rotate(${ang * 180 / Math.PI + 90}deg)`;
+    anim(0.6, t => d.style.opacity = String(t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4), () => d.style.opacity = '0');
+  });
+}
+
+let lastSit = null;
+function run(sit) {
+  lastSit = sit; stat.peak = 0; stat.sit = sit;
+  document.querySelectorAll('button[data-sit]').forEach(b => b.classList.toggle('on', b.dataset.sit === sit));
+  const [nm, ex] = (STYLE === 'v3' ? EXPLAIN_V3 : STYLE !== '01' ? EXPLAIN_V2 : EXPLAIN)[sit];
+  document.getElementById('sitname').textContent = nm;
+  document.getElementById('explain').innerHTML = '<b>로블록스에서는</b> ' + ex;
+  if (sit.startsWith('tank-')) showTarget('tank');
+  if (sit === 'zhit' || sit === 'zkill') showTarget('zombie');
+  const tgt = target();
+  if (sit === 'main') {
+    if (targetKind === 'tank') mainShot(() => hitPen(hitPoint.tank(), tankT, 12), hitPoint.tank());
+    else mainShot(() => zombieKill(hitPoint.zombie(), zombie), hitPoint.zombie());
+  } else if (sit === 'mg') {
+    mgBurst(10, { aim: () => targetKind === 'tank' ? hitPoint.tank() : hitPoint.zombie(),
+      hit: (p) => { if (targetKind === 'tank') { smallSparks(p); } else { smallSparks(p); if (zombie.state === 'idle') { flash(zombie, 0.06); squash(zombie, CFG.squash_amount * 0.6, CFG.knockback_zombie, CFG.squash_s); goo(p, 2, 0.8); play('thwack'); damage(zombie, 0.05); } } } });
+  } else if (sit === 'tank-pen') mainShot(() => hitPen(hitPoint.tank(), tankT, 12), hitPoint.tank());
+  else if (sit === 'tank-rico') mainShot(() => hitRico(hitPoint.tank().add(new THREE.Vector3(0, 0.3, 0.5)), tankT), hitPoint.tank().add(new THREE.Vector3(0, 0.3, 0.5)));
+  else if (sit === 'tank-block') mainShot(() => hitBlock(hitPoint.tank(), tankT), hitPoint.tank());
+  else if (sit === 'tank-track') mainShot(() => hitTrack(hitPoint.track(), tankT), hitPoint.track());
+  else if (sit === 'zhit') mgBurst(3, { aim: () => hitPoint.zombie(), hit: (p) => { smallSparks(p); zombieHit(p, zombie, false); } });
+  else if (sit === 'zkill') {
+    if (zombie.state !== 'idle') { respawnZombie(0); }
+    mainShot(() => zombieKill(hitPoint.zombie(), zombie), hitPoint.zombie());
+  } else if (sit === 'dash') dash();
+  else if (sit === 'selfhit') selfHit();
+}
+
+// ───────── 매 프레임 ─────────
+const clock = new THREE.Clock();
+const tmpV = new THREE.Vector3();
+function frame() {
+  const real = Math.min(clock.getDelta(), 0.05); let dt = real * timeScale;
+  if (adv > 1e-6) { dt = Math.min(adv, 1 / 60); adv -= dt; } // 검수용: 정해진 시뮬 시간만큼 고정 간격으로 진행
+  T += dt;
+  for (let i = timers.length - 1; i >= 0; i--) if (T >= timers[i].at) { const f = timers[i].fn; timers.splice(i, 1); f(); }
+  for (let i = anims.length - 1; i >= 0; i--) {
+    const a = anims[i], t = Math.min(1, (T - a.t0) / a.dur);
+    a.fn(t); if (t >= 1) { anims.splice(i, 1); a.done && a.done(); }
+  }
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.age += dt; const t = p.age / p.life;
+    if (t >= 1) { killP(p); parts.splice(i, 1); continue; }
+    const o = p.obj;
+    if (p.vel) {
+      if (p.drag) p.vel.multiplyScalar(Math.exp(-p.drag * dt));
+      if (p.rise) p.vel.y += p.rise * dt;
+      o.position.addScaledVector(p.vel, dt); if (p.grav) p.vel.y -= p.grav * dt;
+    }
+    if (p.floor && o.position.y < 0.05) { o.position.y = 0.05; if (!p.landed) { p.landed = true; p.onLand && p.onLand(p); } p.vel.y *= -0.3; p.vel.x *= 0.6; p.vel.z *= 0.6; if (p.spin) p.spin.multiplyScalar(0.5); }
+    if (p.spin) { o.rotation.x += p.spin.x * dt; o.rotation.y += p.spin.y * dt; }
+    if (p.streak && p.vel.lengthSq() > 0.01) o.lookAt(tmpV.copy(o.position).add(p.vel));
+    const e = p.curve ? p.curve(t) : ease(t);
+    const s = p.s0 + (p.s1 - p.s0) * e;
+    if (p.mesh) {
+      if (p.stretch) { const L = Math.max(p.w * 2, p.vel.length() * p.stretch) * (1 - 0.5 * t); o.scale.set(p.w * (1 - 0.4 * t), p.w * (1 - 0.4 * t), L); }
+      else if (p.streak) o.scale.set(1, 1, s);
+    } else if (p.sx0 !== undefined) o.scale.set(p.sx0 + (p.sx1 - p.sx0) * e, p.sy0 + (p.sy1 - p.sy0) * e, 1);
+    else o.scale.set(s, s, 1);
+    if (p.fbOnce) fbCell(p.ownMap, Math.min(15, Math.floor(p.fbF0 + t * (16 - p.fbF0))));
+    if (p.vstretch !== undefined && p.vel) { // 로블록스 Orientation = VelocityParallel 흉내(화면에서 속도 방향으로 길게)
+      const a = tmpV.copy(o.position).project(camera), bx = a.x, by = a.y;
+      tmpV.copy(o.position).addScaledVector(p.vel, 0.02).project(camera);
+      o.material.rotation = Math.atan2((tmpV.y - by) * stage.clientHeight, (tmpV.x - bx) * stage.clientWidth) - Math.PI / 2;
+      const L = Math.max(p.w * 1.2, p.vel.length() * p.vstretch * 4) * (1 - 0.5 * t);
+      o.scale.set(p.w * (1 - 0.4 * t), L, 1);
+    }
+    if (p.rotSpd) o.material.rotation += p.rotSpd * dt;
+    if (p.c0) o.material.color.copy(p.c0).lerp(p.c1, Math.min(1, t / (p.cT || 1)));
+    if (o.material && o.material.transparent) {
+      let op = t < p.fadeStart ? p.op0 : p.op0 * (1 - (t - p.fadeStart) / (1 - p.fadeStart));
+      if (p.flicker) op *= 0.55 + 0.45 * Math.abs(Math.sin(p.age * 31 + p.s0 * 97));
+      o.material.opacity = op;
+    }
+  }
+  stat.peak = Math.max(stat.peak, parts.length);
+  const hud = document.getElementById('hud');
+  if (hud) hud.innerHTML = `${STYLE} 스타일 · 동시 입자 <b>${parts.length}</b>개<br>이번 상황 최대 <b class="${stat.peak > (stat.sit === 'main' || stat.sit === 'tank-pen' ? CFG.budget.main_shot : CFG.budget.particles) ? 'over' : ''}">${stat.peak}</b>개 / 예산 ${stat.sit === 'main' ? '주포 한 발 ' + CFG.budget.main_shot : '전체 ' + CFG.budget.particles}<br>플립북 텍스처 ${window.__tex.ok.length}/3 읽음${window.__tex.fail.length ? ' · <b class="over">실패 ' + window.__tex.fail.join(', ') + '</b>' : ''}`;
+  for (let i = decals.length - 1; i >= 0; i--) {
+    const d = decals[i], t = (T - d.t0) / d.life;
+    if (t >= 1) { d.m.parent && d.m.parent.remove(d.m); d.m.material.dispose(); decals.splice(i, 1); continue; }
+    if (d.grow) d.m.scale.setScalar(Math.min(1, (T - d.t0) / 0.08));
+    const fadeFrom = Math.max(0, 1 - 1 / d.life);
+    d.m.material.opacity = t < fadeFrom ? 0.92 : 0.92 * (1 - (t - fadeFrom) / (1 - fadeFrom));
+  }
+  // 좀비 날림 (멈춤 동안은 정지)
+  const z = zombie;
+  if (z.state === 'thrown' && T >= freezeUntil) {
+    const rp = z.root.position;
+    rp.addScaledVector(z.vel, dt); z.vel.y -= 16 * dt;
+    if (rp.x > 9.0) { rp.x = 9.0; z.vel.x *= -0.25; }
+    z.vis.rotation.z = Math.max(-Math.PI / 2, z.vis.rotation.z - 7 * dt);
+    if (rp.y < 0) { rp.y = 0; z.vel.y = Math.abs(z.vel.y) > 2 ? -z.vel.y * 0.25 : 0; z.vel.x *= 0.7; }
+    z.vis.position.y = -0.45 * Math.min(1, -z.vis.rotation.z / (Math.PI / 2)) + 0.55 * Math.min(1, -z.vis.rotation.z / (Math.PI / 2));
+  }
+  // 체력 회복(2.5초 안 맞으면)
+  [tankT, zombie].forEach(tg => { if (tg.hp < 1 && tg.lastHit !== undefined && T - tg.lastHit > 2.5 && tg.state !== 'thrown' && tg.state !== 'frozen') { tg.hp = Math.min(1, tg.hp + dt * 0.8); tg.bar.scale.x = 1.8 * tg.hp; if (tg.hp >= 1) tg.bar.material.color.set(0x6ee66e); } });
+  // 카메라
+  if (T >= freezeUntil) {
+    const left = shake.amp * Math.max(0, 1 - (T - shake.t0) / Math.max(shake.dur, 1e-4));
+    shakeOff.set(rnd(-1, 1) * left, rnd(-1, 1) * left, rnd(-1, 1) * left * 0.5);
+  }
+  camera.position.copy(CAM_BASE).add(shakeOff);
+  camera.lookAt(tmpV.copy(CAM_LOOK).add(shakeOff).add(new THREE.Vector3(0, kick, 0)));
+  const fov = 42 + fovKick; if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  // 만화 글자
+  const w = stage.clientWidth, h = stage.clientHeight;
+  for (let i = texts.length - 1; i >= 0; i--) {
+    const x = texts[i], age = T - x.t0, t = age / x.life;
+    if (t >= 1) { x.el.remove(); texts.splice(i, 1); continue; }
+    const v = x.pos.clone().project(camera);
+    const ps = CFG.text_pop_s, pk = x.pk ?? CFG.text_pop_scale;
+    const sc = age < ps * 0.6 ? pk * (age / (ps * 0.6)) : age < ps ? pk + (1 - pk) * ((age - ps * 0.6) / (ps * 0.4)) : 1;
+    x.el.style.left = ((v.x + 1) / 2 * w) + 'px'; x.el.style.top = ((1 - v.y) / 2 * h - age * 18) + 'px';
+    x.el.style.transform = `translate(-50%,-50%) rotate(${x.rot}deg) scale(${Math.max(sc, 0.01)})`;
+    x.el.style.opacity = t < 0.75 ? 1 : 1 - (t - 0.75) / 0.25;
+  }
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+// ───────── UI ─────────
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+window.addEventListener('resize', resize);
+const lay = document.getElementById('layers');
+LAYERS.forEach(([id, name, c]) => {
+  const l = document.createElement('label');
+  l.innerHTML = `<input type="checkbox" data-layer="${id}" checked><span class="sw" style="background:${c}"></span>${name}`;
+  lay.appendChild(l);
+});
+lay.addEventListener('change', e => { if (e.target.dataset.layer) on[e.target.dataset.layer] = e.target.checked; });
+function setAll(v) { document.querySelectorAll('input[data-layer]').forEach(i => { i.checked = v; on[i.dataset.layer] = v; }); }
+document.getElementById('alloff').onclick = () => { setAll(false); if (lastSit) run(lastSit); };
+document.getElementById('allon').onclick = () => { setAll(true); if (lastSit) run(lastSit); };
+const sl = document.getElementById('sliders');
+SLIDERS.forEach(([key, name, mn, mx, st, unit]) => {
+  const d = document.createElement('div'); d.className = 'row';
+  d.innerHTML = `<div class="lab"><span>${name} <b id="v_${key}">${CFG[key]}</b> ${unit}</span><code>fx.${key}</code></div><input type="range" min="${mn}" max="${mx}" step="${st}" value="${CFG[key]}" data-key="${key}">`;
+  sl.appendChild(d);
+});
+sl.addEventListener('input', e => { const k = e.target.dataset.key; if (!k) return; CFG[k] = parseFloat(e.target.value); document.getElementById('v_' + k).textContent = CFG[k]; });
+document.getElementById('tank').onchange = e => CFG.tank_mul = parseFloat(e.target.value);
+document.getElementById('timescale').onchange = e => { timeScale = parseFloat(e.target.value); document.getElementById('tsv').textContent = e.target.value + '배'; };
+document.querySelectorAll('button[data-sit]').forEach(b => b.onclick = () => run(b.dataset.sit));
+document.getElementById('target').onclick = () => showTarget(targetKind === 'tank' ? 'zombie' : 'tank');
+document.getElementById('mute').onclick = e => {
+  sfxInit(); SFX.on = !SFX.on; if (SFX.ctx.state === 'suspended') SFX.ctx.resume();
+  e.target.textContent = SFX.on ? '소리 끄기 (지금 켜짐)' : '소리 켜기 (지금 음소거)';
+  e.target.classList.toggle('on', SFX.on);
+};
+// 속도선
+const spd = document.getElementById('speed');
+[[2, 18, 22], [3, 34, 16], [1, 62, 20], [2, 80, 14], [-2, 26, 18], [-3, 70, 22]].forEach(([side, top, wd]) => {
+  const i = document.createElement('i'); i.style.top = top + '%'; i.style.width = wd + '%';
+  if (side > 0) i.style.left = '0'; else i.style.right = '0'; spd.appendChild(i);
+});
+// 검수용
+document.getElementById('style').onclick = () => { setStyle(STYLE === 'v3' ? 'v2' : 'v3'); if (lastSit) run(lastSit); };
+let adv = 0;
+window.preview = { run, setAll, setStyle, setTimeScale: v => { timeScale = v; }, advance: s => { adv = s; }, advLeft: () => adv, state: () => ({ T, style: STYLE, parts: parts.length, peak: stat.peak, decals: decals.length, shells: shells.length, texts: texts.length, errors: window.__errors.slice(), tex: window.__tex }) };
+resize(); showTarget('tank'); setStyle('v3'); frame();
+</script>
+</body>
+</html>
